@@ -14,3 +14,9 @@
 - Added the three training stages, validation-only comparison and calibration, held-out evaluation, signed Grad-CAM, error analysis and 14 controlled perturbations. Measured total/trainable parameter counts with src.models.counts.
 - Ran one CPU epoch per stage on 30 test patterns (22/4/4). Loaded verified ImageNet parameters for the frozen stage and the best frozen checkpoint for fine-tuning. Repeated fit to check completed-stage recovery.
 - python -m src.experiment --smoke produced and re-opened a fixture export. python scripts/build_notebook.py and python scripts/verify_notebook.py validated 25 sections, executed all 24 code cells in a new kernel and checked ZIP contents. No research metrics or GPU claims. Next up are video, UI and tests.
+
+## App and regression checks
+- Launched streamlit run app.py --server.port 8501 --server.address 0.0.0.0. Health checks passed on loopback and the local network interface. No configured HTTP preview portal. Did not publish.
+- Ran scripts/browser_check.py with headless Chromium. All six pages rendered. Tested a corrupt image, face preview with Matplotlib's public sample, a 13-frame video preview, mobile and desktop layouts. Corrected nav alignment, card spacing and artwork after inspecting screenshots.
+- Initial data tests found one reversed expected tuple. The detection function emits later index first. Corrected the ordering assertion and rechecked near-pair membership. First complete suite passed 38 tests including interruption and exact CPU replay.
+- Removed an all-null JPEG aggregation warning for PNG fixtures. Added stricter video signatures, cross-view pHash grouping and propagation of OOM-reduced batch sizes into subsequent stages. Final audit in progress.
