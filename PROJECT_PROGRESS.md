@@ -20,3 +20,13 @@
 - Ran scripts/browser_check.py with headless Chromium. All six pages rendered. Tested a corrupt image, face preview with Matplotlib's public sample, a 13-frame video preview, mobile and desktop layouts. Corrected nav alignment, card spacing and artwork after inspecting screenshots.
 - Initial data tests found one reversed expected tuple. The detection function emits later index first. Corrected the ordering assertion and rechecked near-pair membership. First complete suite passed 38 tests including interruption and exact CPU replay.
 - Removed an all-null JPEG aggregation warning for PNG fixtures. Added stricter video signatures, cross-view pHash grouping and propagation of OOM-reduced batch sizes into subsequent stages. Final audit in progress.
+
+## Final verification and handoff
+
+- Added an independent-manifest evaluation path and overlap rejection. No independent real dataset was available. Implemented restricted serving bundles for ephemeral hosts. Tested bundle contents, invalid hashes, extraction allowlist and dynamic performance tables with isolated fixtures.
+- Created a second virtual environment from scratch under workspace scratch. Ran python -m pip install --no-cache-dir -r requirements-dev.txt, python -m pip check, ruff check . and ruff format --check . successfully. The smoke CLI fetched and verified ImageNet weights into a fresh Torch cache.
+- python -m pytest -q passed 45 tests in each environment. A multi-threaded fork warning in the two-worker test prompted a change to spawn and importable records. Final tests had no warnings. A separate Jupyter check exercised two workers and produced a 4×3×224×224 batch.
+- python scripts/build_notebook.py followed by python scripts/verify_notebook.py passed. The final fixture ID is smoke-24c2a9f284c52c20. The 47-member export passed its ZIP checks. All best checkpoint tensors matched the independent clean-environment CLI run exactly.
+- python scripts/browser_check.py passed the final Chromium checks on all pages. python -m scripts.benchmark runs/smoke-24c2a9f284c52c20 produced the CPU timing CSV. The final audit and portfolio materials include 45 interview questions and three resume bullets.
+- Current state is ready for code review. No remote write, public deployment or paid service was used. The only model artifacts in this workspace are ImageNet weights and ignored software-test checkpoints. No scoring model is enabled in the app.
+- Remaining work requires dataset access and confirmed usage rights, a GPU runtime, Drive authorization for persistent Colab training, research evaluation, independent data and any later hosting approval. See docs/COLAB_SETUP.md and docs/FINAL_AUDIT.md.

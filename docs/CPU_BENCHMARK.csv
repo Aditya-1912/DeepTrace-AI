@@ -1,0 +1,4 @@
+stage,parameters,trainable,bytes,median_ms,p95_ms,fixture
+cnn,421921,421921,1701399,9.04,22.75,True
+frozen,4008829,1281,16330279,18.29,21.97,True
+finetune,4008829,1122865,16330279,16.68,36.94,True
