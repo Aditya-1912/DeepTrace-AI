@@ -70,3 +70,35 @@ def test_corrupt_artifact(tmp_path, monkeypatch):
     (tmp_path / "checkpoints/detector.pt").write_bytes(b"broken")
     at = AppTest.from_file("app.py", default_timeout=25).run()
     assert not at.exception and at.warning and not at.metric
+
+
+def test_upload_ui_with_isolated_test_double(monkeypatch, face, tmp_path):
+    from unittest.mock import MagicMock
+
+    import streamlit as st
+    import torch
+
+    from src.models import build
+
+    monkeypatch.setenv("DEEPTRACE_RUN", str(tmp_path))
+    (tmp_path / "checkpoints").mkdir()
+    (tmp_path / "checkpoints/detector.pt").write_bytes(b"software-test")
+    torch.manual_seed(42)
+    d = Detector(build("cnn").eval(), "cnn", 0.5, 1.0, 224, 0.2, "test-only")
+    monkeypatch.setattr("src.inference.load_detector", lambda path: d)
+    media = MagicMock()
+    media.getvalue.return_value = face
+    monkeypatch.setattr(st, "file_uploader", lambda *a, **kw: media)
+    at = AppTest.from_file("app.py", default_timeout=25).run()
+    at.radio[0].set_value("Image Analysis").run()
+    assert not at.exception and not at.error and len(at.metric) == 4
+    assert at.get("download_button")
+    media.name = "test.mp4"
+    monkeypatch.setattr(
+        "src.video_processing.sample", lambda *a: [(0, 0.0, decode(face)), (1, 0.1, decode(face))]
+    )
+    at.radio[0].set_value("Video Analysis").run()
+    assert not at.exception and not at.error and at.get("plotly_chart")
+    assert at.selectbox and at.get("download_button")
+    at.selectbox[0].select(1).run()
+    assert not at.exception and not at.error

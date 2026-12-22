@@ -1,6 +1,7 @@
 import json
 from hashlib import sha256
 from pathlib import Path
+from typing import NamedTuple
 
 import cv2
 import numpy as np
@@ -81,9 +82,19 @@ def crop_image(row):
     return decode(row.path).crop(json.loads(row.box))
 
 
+class FaceRecord(NamedTuple):
+    # An importable type is required by spawned workers, unlike pandas' dynamic rows.
+    path: str
+    box: str
+    label: int
+
+
 class FaceDataset(Dataset):
     def __init__(self, df, size=224, train=False, change=None):
-        self.rows = list(df.itertuples(index=False))
+        self.rows = [
+            FaceRecord(*row)
+            for row in df[["path", "box", "label"]].itertuples(index=False, name=None)
+        ]
         self.transform = transform(size, train)
         self.change = change
 
@@ -104,5 +115,6 @@ def loader(df, cfg, train=False, change=None):
         batch_size=cfg["batch"],
         shuffle=train,
         num_workers=cfg["workers"],
+        multiprocessing_context="spawn" if cfg["workers"] else None,
         pin_memory=torch.cuda.is_available(),
     )

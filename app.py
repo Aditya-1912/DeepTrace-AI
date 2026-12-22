@@ -10,7 +10,7 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parent
 RUN = Path(os.environ.get("DEEPTRACE_RUN", ROOT))
-CKPT = RUN / "checkpoints/detector.pt"
+
 ASSETS = ROOT / "assets"
 NAV = ["Home", "Image Analysis", "Video Analysis", "Model Performance", "Explainable AI", "About"]
 st.set_page_config(
@@ -336,8 +336,30 @@ The app processes images in memory and uses a temporary file for decoding clips.
         status(model)
 
 
+@st.cache_resource(show_spinner="Verifying research artifacts…")
+def hosted_run(url, sha):
+    from tempfile import TemporaryDirectory
+
+    from src.serving import provision
+
+    folder = TemporaryDirectory(prefix="deeptrace-")
+    provision(url, sha, folder.name)
+    return folder
+
+
 model = None
-if CKPT.is_file():
+CKPT = RUN / "checkpoints/detector.pt"
+if "DEEPTRACE_RUN" not in os.environ and os.environ.get("DEEPTRACE_ARTIFACT_URL"):
+    try:
+        host = hosted_run(
+            os.environ["DEEPTRACE_ARTIFACT_URL"], os.environ.get("DEEPTRACE_ARTIFACT_SHA256", "")
+        )
+        RUN = Path(host.name)
+        CKPT = RUN / "checkpoints/detector.pt"
+    except Exception:
+        CKPT = None
+        st.warning("The hosted model could not be verified. Scoring is disabled.")
+if CKPT and CKPT.is_file():
     try:
         model = get_model(str(CKPT), CKPT.stat().st_mtime_ns)
     except Exception:

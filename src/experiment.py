@@ -154,6 +154,10 @@ class Experiment:
                             z.write(p, p.relative_to(self.out))
 
         atomic(archive, write)
+        if not self.cfg["smoke"]:
+            from .serving import package
+
+            print("Private serving.zip SHA-256", package(self.out))
         return archive
 
     def finish(self, archive):

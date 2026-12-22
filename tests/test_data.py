@@ -166,3 +166,31 @@ def test_resumable_fetch(tmp_path, monkeypatch):
     assert fetch("test", p, 6, sha) == p
     with pytest.raises(ValueError):
         fetch("test", p, 6, "invalid")
+
+
+def test_cross_manifest(dataset):
+    from src.external import check_independent
+
+    reference = dataset[dataset.split != "test"]
+    external = dataset[dataset.split == "test"].copy()
+    check_independent(reference, external, 5)
+    external.loc[external.index[0], "phash"] = reference.iloc[0].crop_phash
+    with pytest.raises(ValueError, match="overlap"):
+        check_independent(reference, external, 5)
+
+
+def test_real_face_preprocessing_parity(tmp_path, face):
+    from src.config import config
+    from src.dataset import crop_image, loader
+    from src.preprocessing import transform
+
+    p = tmp_path / "portrait.jpg"
+    p.write_bytes(face)
+    full = config()
+    record = inspect([dict(path=str(p), label=0, source="permitted-sample")], full)
+    assert record.iloc[0].face_count >= 1 and record.iloc[0].jpeg_quant > 0
+    image = decode(face)
+    expected = image.crop(faces(image, full["margin"])[0])
+    assert crop_image(record.iloc[0]).tobytes() == expected.tobytes()
+    x, y = next(iter(loader(record, full)))
+    assert torch.equal(x[0], transform()(expected)) and y[0] == 0

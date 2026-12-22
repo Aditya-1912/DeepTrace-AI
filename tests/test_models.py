@@ -161,3 +161,17 @@ def test_perturbations(face):
             assert altered.size == (amount, amount)
         if kind == "noise":
             assert np.array_equal(altered, perturb(decode(face), 1, kind, amount, 42))
+
+
+def test_cuda_batch_fallback(monkeypatch, dataset, tmp_path):
+    batches = []
+
+    def simulate(stage, df, cfg, *args):
+        batches.append(cfg["batch"])
+        if cfg["batch"] > 1:
+            raise torch.cuda.OutOfMemoryError
+        return [{"batch": 1}]
+
+    monkeypatch.setattr("src.train._fit", simulate)
+    history = fit("cnn", dataset, config(True), tmp_path, torch.device("cuda"))
+    assert batches == [4, 2, 1] and history == [{"batch": 1}]
