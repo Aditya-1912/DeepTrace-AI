@@ -33,6 +33,8 @@ Open [localhost:8501](http://localhost:8501). Look for **Research model loaded**
 
 ## Results on DeepFakeFace
 
+[Two-page study (PDF)](pdf/DeepTrace-Study.pdf) · [Research report](docs/REPORT.md) · [Interview pitches and Q&A](docs/INTERVIEW.md)
+
 The fine-tuned EfficientNet-B0 classified **513 of 630 held-out images correctly (81.43%)**. It detected 285 of 315 InsightFace edits and flagged 87 of 315 WIKI originals. The false positive rate of **27.62%** makes independent review important, especially when manipulation is rare.
 
 | Held-out ROC-AUC | F1 | Recall | Precision | Specificity |
