@@ -55,3 +55,9 @@
 - GitHub main at 010c3e1 lacked the private release loader from c3a3a6e. Started feature/reproducible-setup on the latter revision to preserve both histories.
 - With the owner's approval, included the selected inference checkpoint and 11 aggregate evaluation files from the verified export. Pinned the manifest digest, restricted the Git exceptions to the exact serving files and kept the repository private. Raw media, resumable training checkpoints, credentials and Drive archives remain excluded.
 - The app now checks the bundled files before consulting any legacy release token. A damaged bundle disables scoring. The offline check confirmed the saved totals, loaded the CPU detector and scored a Matplotlib sample. The release and bundled-model test suites passed.
+
+### Matched-image recovery
+
+- Added a standalone CPU notebook with a hash index for the original 30 matched pairs. The default path uses the publisher archives without mounting Drive. It can still sample from a private split on request. No source filenames, photos or per-image predictions are in the index.
+- Reconstructed all 60 images byte-for-byte using local archive fixtures made from the supplied pairs. Local network policy blocked the publisher's redirected archive requests. Live retrieval could not be confirmed here.
+- Added an evaluation command that verifies each test image against the fixed index. Fresh CPU inference reproduced all 40 original Colab decisions. The detector correctly classified 15 of 20 originals and 19 of 20 edits. These are a subset of the 630-image benchmark.
