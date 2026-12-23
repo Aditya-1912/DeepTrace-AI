@@ -2,13 +2,13 @@
 
 ## 30-second explanation
 
-I built DeepTrace AI to investigate facial manipulation in images and sampled video frames. It compares a custom CNN with two stages of EfficientNet-B0. I grouped related images before splitting, used validation data to choose the operating point and added Grad-CAM for inspection. I verified the software and recovery paths on CPU. The dataset download was restricted, so real-world accuracy is still unknown.
+I built DeepTrace AI to investigate facial manipulation in images and sampled video frames. It compares a custom CNN with two stages of EfficientNet-B0. I grouped related images before splitting, used validation data to choose the operating point and added Grad-CAM for inspection. Fine-tuned EfficientNet-B0 achieved 81.43% accuracy and 0.904 ROC-AUC on 630 held-out images. It caught 285 of 315 edits, but also flagged 87 originals. That error rate is why I show the confusion matrix in the app.
 
 ## 60-second explanation
 
 A deepfake detector can appear successful by recognizing repeated people, duplicate frames or differences in compression. I designed DeepTrace to make those failure modes visible. The dataset pipeline pairs photos with their edited versions, identifies duplicates and keeps connected records in one split. A small CNN provides a baseline. EfficientNet starts from verified ImageNet weights, trains a new head and then fine-tunes its final blocks. The validation split sets the model, temperature and threshold before the held-out evaluation.
 
-The Streamlit interface supports images, sampled video, visual explanations and downloadable reports. The private Colab notebook includes all source code and resumes from epoch checkpoints. I ran all training stages on software fixtures and tested recovery against an uninterrupted control. The Cloud network prevented the research data download. The next milestone is to run the GPU experiment and examine errors under recompression and resolution changes.
+The Streamlit interface supports images, sampled video, visual explanations and downloadable reports. The private Colab notebook includes all source code and resumes from epoch checkpoints. I trained the models in Colab on a Tesla T4. Validation ROC-AUC rose from 0.735 with the CNN to 0.838 with frozen EfficientNet features and 0.909 after fine-tuning. The selected model achieved 0.904 ROC-AUC on 630 held-out images. Blur lowered accuracy from 81.43% to 67.78%, so I would prioritize testing under different capture conditions.
 
 ## Two-minute explanation
 
@@ -18,9 +18,9 @@ I selected DeepFakeFace because the authors describe WIKI originals and a collec
 
 The experiment compares a four-block CNN with a pretrained EfficientNet-B0. I first train the classification head with the feature extractor frozen, then fine-tune the final two feature blocks at a lower learning rate. I keep BatchNorm statistics fixed during transfer. Validation loss selects the epoch. Validation ROC-AUC selects the stage. The same validation set determines the temperature and classification threshold, so an independent test is essential.
 
-I built a Streamlit interface to inspect crops and Grad-CAM maps, review frame scores and download reports. The robustness suite applies 14 changes to the same held-out crops. A performance drop after recompression would motivate further experiments into shortcuts. It would not by itself prove the cause.
+I built a Streamlit interface to inspect crops and Grad-CAM maps, review frame scores and download reports. The robustness suite applies 14 changes to the same held-out crops. In my Colab run, the fine-tuned model achieved 81.43% test accuracy, 76.61% precision and 90.48% recall. Under Gaussian blur it flagged 193 of 315 originals, compared with 87 on the clean images. With additive noise, ROC-AUC stayed near 0.90 while recall fell to 65.71%. That showed me why a ranking metric alone cannot tell me how a fixed threshold will perform.
 
-I verified the CPU software path, including all three training stages and a simulated interruption. The resumed run matched an uninterrupted control. The Cloud network blocked the dataset CDN. I therefore make no detection accuracy claim. The next step is to run the self-contained notebook on an authorized GPU, inspect its pairing and exclusions and validate the chosen model on independent data.
+I verified the CPU software path, including all three training stages and a simulated interruption. The resumed run matched an uninterrupted control. I loaded the Colab export on CPU and compared browser reports with direct inference on a sample photo and a repeated-frame clip. That confirmed the app works with the trained model. I would still test on a new generator and a labeled video benchmark before making claims about either.
 
 ## Project questions
 
@@ -29,8 +29,8 @@ I verified the CPU software path, including all three training stages and a simu
 1. **What does the system predict?** It estimates whether the selected face resembles the manipulated class learned during training. A reference photo receives label 0 and a manipulation receives label 1.
 2. **Why choose DeepFakeFace?** The authors provide original images and InsightFace edits in separate archives. This permits source matching without decoding an entire video benchmark.
 3. **Why exclude text-to-image examples?** Fully generated images would introduce a different detection problem. A system might learn to recognize a generator without recognizing edits to real faces.
-4. **How many images will you train on?** The target is 4,000 source pairs before filtering and splitting. The final training count depends on successful downloads, matches, detections and group sizes.
-5. **Which data did you actually run?** I ran 30 generated software-test images. A public Matplotlib photo tested face detection separately. I did not obtain the research archives in this environment.
+4. **How many examples did you use?** The configuration targeted 4,000 pairs before screening. The export confirms 632 validation images and 630 test images. I would check the private split manifest for the exact training count.
+5. **Which data did you actually run?** The GPU experiment used WIKI originals and InsightFace edits from DeepFakeFace. A separate CPU test used 30 generated patterns to check the software. Only the GPU experiment contributes classification results.
 6. **What does an archive hash guarantee?** It checks that the downloaded bytes match the published digest. It cannot establish whether labels or permissions are correct.
 7. **How does resumption work during a download?** A partial file provides the byte offset. The downloader checks the returned range, restarts when a server sends a complete file and verifies the finished archive.
 8. **How would you investigate watermarks?** Compare corner edge density and border luminance by class, inspect representative examples, then test whether performance changes when the suspected cue is controlled.
@@ -66,7 +66,7 @@ I verified the CPU software path, including all three training stages and a simu
 32. **Why use ROC-AUC and average precision?** ROC-AUC measures ranking across operating points. Average precision highlights how many positive predictions are correct across recall levels and depends on prevalence.
 33. **What is temperature scaling?** I divide logits by a positive number fitted on validation log loss. It changes probability sharpness while preserving ranking apart from numerical ties.
 34. **What is the Brier score?** It is the mean squared difference between the predicted probability and binary target. Lower is better, but calibration should also be examined by subgroup.
-35. **Which model won?** There is no research winner yet. The comparison ranks stages by validation ROC-AUC, breaking ties with balanced accuracy, after real training.
+35. **Which model won?** Fine-tuned EfficientNet-B0 won with a validation ROC-AUC of 0.909. Its threshold was 0.32848 and its temperature was 1.08208. With these fixed, test ROC-AUC was 0.904 and F1 was 82.97%.
 
 ### Interpretation, video and engineering
 
@@ -79,4 +79,4 @@ I verified the CPU software path, including all three training stages and a simu
 42. **What does the video model miss?** Short edits between samples, altered speech and inconsistent motion can all be missed. The system has no audio or temporal classifier.
 43. **What protects against an untrained app prediction?** The loader requires a compatible artifact with a saved threshold and rejects fixture checkpoints. Without one, the app offers previews and explains why scoring is disabled.
 44. **How do you protect uploads?** The app limits sizes, validates formats, keeps images in memory, uses temporary video storage and leaves original media out of JSON reports. Hosting policies still matter.
-45. **What would you improve first after training?** Check false positives, missed detections and calibration by source and condition. Then evaluate an independent, authorized dataset without changing the chosen threshold.
+45. **What would you improve first after training?** I would match source resolution and compression across classes, then test on independent data at the original threshold. Blur raised the false positive rate from 27.62% to 61.27%, so image quality is a priority.

@@ -31,6 +31,8 @@ flowchart TD
 | Training | `models.py` and `train.py` produce one logit per face. Target 1 denotes manipulated. Only training loaders shuffle and augment. |
 | Evaluation | `evaluate.py` freezes a detector with a threshold and temperature before test prediction. `robustness.py` reuses its operating point. `external.py` checks a separate manifest for overlap. |
 | Serving | `inference.py` reconstructs a CPU model from a trusted state dictionary. The Streamlit process locks shared forward passes and hook registration. `reporting.py` emits an in-memory JSON document. |
+| Private export | `dashboard/bundle.py` verifies the local archive digest, expanded size and 12 allowed members before extracting into temporary storage. `src/serving.py` applies equivalent restrictions to direct HTTPS downloads. |
+| Dashboard | `dashboard/performance.py` displays metrics only after the evaluation run, selected model, operating point, confusion counts, error totals and robustness comparisons agree. |
 | Video | `video_processing.py` samples evenly spaced frame indices and takes the arithmetic mean over detected faces. It includes the frame timestamps and sample coverage. |
 
 ## Shapes and gradients

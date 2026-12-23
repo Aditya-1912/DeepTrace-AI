@@ -1,17 +1,32 @@
-# Model card · candidate detector
+# Model card · DeepTrace AI
 
-**Release state** — implementation and software-test checkpoints only. No research-trained detector is distributed. No empirical detection accuracy, fairness or deployment claim is supported.
+**Run `dff-1edfb4ccdddc1cf6`** uses an ImageNet-pretrained EfficientNet-B0 for binary facial manipulation classification. The private serving package includes the selected model. The source repository excludes weights and research media.
 
 ## Intended use
 
-Study facial manipulations in authorized media, teach model evaluation and investigate common failure modes. A trained version would take the largest detected frontal face, return a manipulation score and classify at a validation-selected threshold. A score within 0.10 of the threshold raises a caution. This heuristic is not a statistical interval.
+Inspect authorized media, study transfer learning and examine failure modes. The app selects the largest detected frontal face, adds a 20% margin, resizes to 224 × 224 and applies ImageNet normalization. It computes a manipulation score as `sigmoid(logit / 1.0820794)` and assigns class 1 at or above **0.32847588**. The app warns within 0.10 of that threshold. This is a heuristic with no statistical coverage guarantee.
 
-## Model and sample definition
+## Training and selection
 
-The candidates are a four-block binary CNN, ImageNet EfficientNet-B0 with a replacement head and its fine-tuned successor. See [protocol](EXPERIMENTS.md) for counts and hyperparameters. The intended research population is detectable faces from WIKI photographs and matching InsightFace edits. A full-image label may be wrong for the largest face in a multi-person image. A WIKI original is a reference label, without a guarantee against all prior editing.
+The dataset pairs WIKI photos (0) with InsightFace edits (1) from [DeepFakeFace](DATASET.md). The training pipeline groups source pairs and known duplicates before splitting. The research configuration requests 4,000 pairs before screening. The serving export omits the retained training count and split manifests.
 
-## Evaluation and release conditions
+The winning stage starts from the best frozen-backbone checkpoint and fine-tunes the last two feature blocks with BatchNorm fixed. It updates 1,122,865 of 4,008,829 parameters. Epoch 4 was selected by validation loss. On 632 validation images, the fine-tuned model reached a ROC-AUC of 0.909, compared with 0.838 for the frozen backbone and 0.735 for the custom CNN. See the [experiment protocol](EXPERIMENTS.md).
 
-Before describing a trained version, record its run ID, software versions, data rights, exclusions, split-specific class and source counts, validation selection, locked test report, error examples, calibration and transformation sensitivity. Report demographic and source coverage where valid metadata exists. Test an independent domain before any generalization claim. No audio, identity verification, liveness detection or temporal model is included.
+## Held-out evaluation
 
-Do not use the output for an accusation, hiring decision, identity check, law enforcement conclusion or content removal without independent evidence. Review likely harms from false positives and false negatives. Obtain permission before processing identifiable faces.
+| Actual class | Predicted authentic | Predicted manipulated |
+|---|---:|---:|
+| WIKI original | 228 | 87 |
+| InsightFace edit | 30 | 285 |
+
+The Colab export reports 81.43% accuracy, 0.904 ROC-AUC, 0.898 average precision, 82.97% F1, 76.61% precision, 90.48% recall and 72.38% specificity on 630 images. The Brier score was 0.1276. Confusion counts agree with the threshold-based metrics. Per-image scores were absent, so ranking and probability metrics could only be read from the export.
+
+## Failure modes
+
+- **False accusations.** The model flagged 27.62% of authentic test images. With Gaussian blur of radius 1.2 this rose to 61.27%. Precision will also depend on manipulation prevalence.
+- **Missed edits.** It missed 30 of 315 edits on the clean split and 108 of 315 with additive noise of standard deviation 5.
+- **Scope.** An image label may describe a smaller face in a group. A WIKI original can have prior edits. Renderer, compression and dimensions can correlate with class. Generalization to new subjects, generators, populations and capture conditions remains unmeasured.
+- **Video.** The aggregate is a mean over sampled frames where a face was found. There is no temporal model, audio analysis, independent video calibration or video accuracy estimate.
+- **Explanation.** A Grad-CAM map shows regions that influence the model. It cannot prove which pixels, if any, were edited.
+
+Keep uploads and artifacts private. Seek independent evidence before drawing conclusions. Avoid using predictions to make accusations, verify identity, remove content or make high-stakes decisions.

@@ -2,7 +2,7 @@
 
 ## Selected research task
 
-Use the WIKI originals and InsightFace edits from [OpenRL/DeepFakeFace](https://huggingface.co/datasets/OpenRL/DeepFakeFace), released with [Song et al., 2023](https://arxiv.org/abs/2309.02218). The [publisher’s card](https://huggingface.co/datasets/OpenRL/DeepFakeFace/blob/eb2a54fbf2567790bd3dc61d09fdaade6bb6c31c/README.md) describes four archives of 30,000 images each. These are publisher counts. The two selected archives were not decoded in this Cloud run.
+Use the WIKI originals and InsightFace edits from [OpenRL/DeepFakeFace](https://huggingface.co/datasets/OpenRL/DeepFakeFace), released with [Song et al., 2023](https://arxiv.org/abs/2309.02218). The [publisher’s card](https://huggingface.co/datasets/OpenRL/DeepFakeFace/blob/eb2a54fbf2567790bd3dc61d09fdaade6bb6c31c/README.md) describes four archives of 30,000 images each. These are publisher counts. A separate Colab run processed the two selected sources. Its [aggregate tables](EXPERIMENTS.md) document 632 validation images and 630 held-out images. Counts after filtering for the training partition require the private split manifest.
 
 The design samples 4,000 matched sources with a fixed seed, aiming for 8,000 images before screening. Class 0 is an IMDB-WIKI photo and class 1 is its inferred source match from the InsightFace archive. The other two archives, text-to-image and diffusion inpainting, are excluded. This evaluates a single facial manipulation family. The available information does not establish demographic balance, donor identities or independent coverage of people.
 
@@ -11,7 +11,7 @@ The design samples 4,000 matched sources with a fixed seed, aiming for 8,000 ima
 | wiki.zip | 1,766,572,515 | `e83b55d6692d54e5aad38427531fa831bf30d1051ccc4267d4db90f03aaa7136` |
 | insight.zip | 1,081,375,437 | `3265a6f1eed49c55068c88929608d31c38db4588d942b9679b5f5ed1479ba5d7` |
 
-The Hugging Face API returned metadata and both pinned resolve URLs returned HTTP 302. Their linked lengths and checksums matched the constants. The Cloud network refused the redirected `us.aws.cdn.hf.co` connection with HTTP 403. A permission change did not complete. No archive hash was computed from downloaded research bytes, and no mirror was substituted.
+The Hugging Face API returned metadata and both pinned resolve URLs returned HTTP 302. Their linked lengths and checksums matched the constants. The Cloud network refused the redirected `us.aws.cdn.hf.co` connection with HTTP 403. A permission change did not complete. This workspace could verify the serving archive from Colab, but could not independently download and check the source archives or review the excluded cases.
 
 The card uses an OpenRAIL metadata tag and also shows Apache 2.0 in a code block. Neither resolves all underlying photo rights. Review the [IMDB-WIKI terms](https://data.vision.ee.ethz.ch/cvl/rrothe/imdb-wiki/), the publisher terms and applicable permission requirements before research use. Do not redistribute archives, examples, derived images or checkpoints without clearance. The project grants no dataset rights.
 

@@ -1,26 +1,45 @@
 # DeepTrace AI
 
-**Explainable deepfake detection and digital media forensics using deep learning and transfer learning**
+DeepTrace AI studies facial manipulation in photographs and sampled video frames. The Streamlit app shows the selected face, a model score, a Grad-CAM overlay and a downloadable JSON report. Its evaluation dashboard compares three training stages and shows which image transformations cause the most errors.
 
-Can a face classifier distinguish an original photo from an InsightFace edit of the same source after both have been resized or recompressed? DeepTrace compares a small CNN against two stages of an ImageNet EfficientNet-B0 model. It keeps source pairs together, explains decisions with Grad-CAM and measures degradation on held-out images.
+[Dashboard](assets/performance.png) · [Experiments](docs/EXPERIMENTS.md) · [Model card](docs/MODEL_CARD.md) · [Dataset](docs/DATASET.md) · [Audit](docs/FINAL_AUDIT.md) · [Engineering log](PROJECT_PROGRESS.md)
 
-[Colab notebook](notebooks/DeepTrace_AI_Complete.ipynb) · [GPU setup](docs/COLAB_SETUP.md) · [Dataset](docs/DATASET.md) · [Audit](docs/FINAL_AUDIT.md) · [Engineering log](PROJECT_PROGRESS.md)
+## Results on DeepFakeFace
 
-![DeepTrace AI home page with the unavailable-model notice](assets/home.png)
+The fine-tuned EfficientNet-B0 classified **513 of 630 held-out images correctly (81.43%)**. It detected 285 of 315 InsightFace edits and flagged 87 of 315 WIKI originals. The false positive rate of **27.62%** makes independent review important, especially when manipulation is rare.
 
-## Evidence so far
+| Held-out ROC-AUC | F1 | Recall | Precision | Specificity |
+|---:|---:|---:|---:|---:|
+| 0.904 | 82.97% | 90.48% | 76.61% | 72.38% |
 
-The CPU workflow ran end to end on software fixtures, including all three training stages, checkpoint recovery, validation, evaluation, attribution, stress testing and ZIP verification. The app supports face previews immediately. It rejects fixture checkpoints.
+![DeepTrace AI test dashboard with the four confusion counts and error rates](assets/performance.png)
 
-**Research training is pending.** The Cloud host could read the publisher’s metadata but blocked the archive CDN. No research accuracy, selected production model or forensic capability has been established. Scores from future research runs must be interpreted in the context of their data and operating threshold.
+The Colab run used **632 validation images** to select the model and fit temperature scaling and a decision threshold. Only the selected stage was evaluated on the test split.
 
-| Implemented model | Total parameters | Trainable | CPU software check |
-|---|---:|---:|---|
-| Four-block CNN | 421,921 | 421,921 | One epoch |
-| EfficientNet-B0, frozen features | 4,008,829 | 1,281 | One epoch |
-| EfficientNet-B0, final two blocks unfrozen with fixed BatchNorm | 4,008,829 | 1,122,865 | One epoch |
+| Training stage | Trainable parameters | Validation ROC-AUC | Validation accuracy |
+|---|---:|---:|---:|
+| Four-block CNN | 421,921 | 0.735 | 68.67% |
+| EfficientNet-B0 with frozen backbone | 1,281 | 0.838 | 76.42% |
+| EfficientNet-B0 with final two blocks fine-tuned | 1,122,865 | **0.909** | **82.75%** |
 
-## Start in the cloud
+Of 14 controlled transformations, Gaussian blur produced the largest accuracy drop, from 81.43% to 67.78%. See [all conditions and error analysis](docs/EXPERIMENTS.md). Results come from the checked Colab export for run `dff-1edfb4ccdddc1cf6`. They cover detectable faces in one image dataset. The video feature averages sampled frame scores and has no separate accuracy estimate.
+
+## Run the app
+
+Use Python 3.12 on Linux x86-64. The [private package](docs/DEPLOYMENT.md) already contains the verified detector and results. The source repository excludes those files. To enable scoring from a source checkout, place the trusted `serving.zip` and `serving.sha256` side by side in `private/`. Leave the ZIP intact. With no detector, the app offers previews and face detection.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m streamlit run app.py --server.port 8501
+```
+
+Open the local URL printed by Streamlit. Check for **Research model loaded**, then choose **Model Performance** or try an authorized image. CPU inference needs no Colab session or Drive mount.
+
+![Home page with the research model loaded](assets/home.png)
+
+## Reproduce training on a free GPU
 
 1. Review the [research-use caveats](docs/DATASET.md). Save the [self-contained notebook](notebooks/DeepTrace_AI_Complete.ipynb) and open [Google Colab](https://colab.research.google.com/). Choose **File → Upload notebook**. No GitHub token or source checkout is required.
 2. Select **Runtime → Change runtime type → T4 GPU** if available for free. Choose **Runtime → Run all** and authorize Google Drive. CPU mode automatically uses test patterns only.
@@ -42,9 +61,9 @@ python scripts/verify_notebook.py
 streamlit run app.py --server.port 8501
 ```
 
-The first smoke run needs access to download.pytorch.org for the hash-verified ImageNet weights. Use a writable TORCH_HOME if the default cache is read-only. With the unconfigured app running, execute `python scripts/browser_check.py` in a second activated terminal. Use installed Chromium or install Playwright's browser with `python -m playwright install chromium`. The normal pytest suite needs no internet.
+The first smoke run needs access to download.pytorch.org for the hash-verified ImageNet weights. Use a writable TORCH_HOME if the default cache is read-only. In a second activated terminal, run `python -m scripts.check_trained_app` for the local private package or `python scripts/browser_check.py` for a source-only app without a detector. Use installed Chromium or install Playwright's browser with `python -m playwright install chromium`. The normal pytest suite needs no internet.
 
-To serve a trusted, extracted research run, set the environment variable `DEEPTRACE_RUN` to the folder containing checkpoints, results and figures. Start Streamlit again. The default configuration has no detector. [Deployment and privacy](docs/DEPLOYMENT.md) describes what to ship.
+To serve a trusted, extracted research run, set the environment variable `DEEPTRACE_RUN` to the folder containing checkpoints, results and figures. Start Streamlit again. [Deployment and privacy](docs/DEPLOYMENT.md) describes what to ship.
 
 ## Method
 

@@ -2,35 +2,33 @@
 
 **Readiness — FUNCTIONAL WITH DOCUMENTED LIMITATIONS**
 
-The software and test workflow are operational. Accuracy on authentic and manipulated faces and deployment readiness remain unestablished. This review used direct source inspection, an isolated reinstall, automated tests, a second kernel, scripted browser checks and comparisons of independently produced checkpoint tensors.
+The trained Colab model runs in Streamlit on CPU. The aggregate results support an image benchmark for one manipulation family. No independent evaluation of real videos or unseen generators has been completed. The Git branch excludes private model weights, credentials and input media.
 
-## Evidence
+## Provenance and integrity
 
-| Area | Verified behavior | Residual uncertainty |
+- The submitted ZIP included an extra checksum file and changed ZIP platform metadata. The outer ZIP did not match the separately supplied SHA-256. Reconstructing the original 12 entries with their existing payloads and original ZIP conventions reproduced the trusted digest exactly. The uploaded files were preserved.
+- Verified archive SHA-256 is `e1d1a71f8641a76dcf77b7fa0f1df656f850335b7756f387b34ea34ec639a2ff`. Detector SHA-256 is `1484776cbc2a84704f0f626f64812c867eb73276497285d8c32d9df0ed9f5c25`.
+- Run `dff-1edfb4ccdddc1cf6` records a Tesla T4. The recorded combined source fingerprint `bcc9b27a392357372c6aa1fe82cf141197a5efd616e1158c162b55196582a0ef` matches the repository training modules. Changes to the Streamlit app and dashboard are separate from those modules.
+- The 16,330,471-byte detector loaded with weights-only CPU deserialization and a strict state dictionary check. The selected stage, threshold, temperature and run ID agree with the validation table and metadata. The checkpoint is marked as a research model.
+
+## Findings
+
+The [experiment report](EXPERIMENTS.md) separates the comparison of three stages on 632 validation images from the evaluation of one model on 630 held-out images. The fine-tuned EfficientNet-B0 achieved 81.43% accuracy and a reported ROC-AUC of 0.904. A total of 87 originals were flagged and 30 edits were missed. With blur at radius 1.2, the number of false positives increased to 193.
+
+The app checks the confusion-derived metrics, class totals, clean robustness reference, per-condition changes and aggregated errors. All 14 transformations and 11 error groups passed consistency checks. ROC-AUC, average precision and Brier scores came from the supplied tables. The serving export excludes individual scores, held-out faces, training logs and split manifests. Full metric recomputation, pairing coverage, training counts and independent leakage review require additional private run artifacts. The CPU host received HTTP 403 from the dataset CDN. The user completed the research run separately in Colab.
+
+## Engineering evidence
+
+| Area | Completed checks | Remaining limits |
 |---|---|---|
-| Clean installation | Created two Python 3.12.14 virtual environments. Installed requirements-dev.txt, ran pip check, Ruff lint and formatting checks. | Linux x86-64 CPU wheels tested. Colab packages, CUDA and Community Cloud builds were not tested. |
-| Dataset | Queried the authors’ API, card and tree. Both pinned resolve responses matched expected size and LFS digest. Mock archives covered safe extraction, pairing, CRC, cross-class duplicate rejection and resumption. | Both downloads redirect to us.aws.cdn.hf.co, denied by the Cloud network with HTTP 403. Archive contents, pairing yield, license scope, demographics and detection coverage remain unknown. |
-| Splitting | Tested transitive links across sources, video, related IDs, identities, donor identities, file and crop hashes. Verified approximate duplicate search and official split rejection on conflicts. | A missing donor or a transformed copy can escape these checks. No subject-disjoint research benchmark exists yet. |
-| Inputs | Tested corrupt files, size limits, EXIF, alpha, grayscale, normalization, a public sample photo and blank images. An actual detected crop matched the evaluation loader tensor. | Profiles, poor illumination, adversarial inputs and detector fairness need dedicated evaluation. |
-| Model and training | Both architectures produced one logit. Gradient and parameter updates were finite. Checked trainable counts and fixed BatchNorm. Downloaded ImageNet weights in a fresh cache and verified the full SHA-256. | The only training inputs were software fixtures. Live GPU memory recovery and AMP remain unverified. An exception-injection test verified batch reduction. |
-| Recovery | Interrupted a CNN run, restored the optimizer and scheduler and compared every final model tensor and history record. Completed stages left the last snapshot unchanged. | Drive mount, synchronized writes, eviction and concurrent writers were not tested. |
-| Evaluation | Code selects by validation performance and fits temperature and threshold before held-out scoring. Tests verified decision ties and confusion-derived metrics. The smoke path generated curves, reports and all 14 perturbations. | No measured detection rate, reliability, cross-domain generalization or degradation claim is justified. |
-| Grad-CAM | Verified both target signs, finite 224×224 outputs, frozen-feature gradients and hook removal after success and failure. | Influential regions may represent shortcuts. No face-forgery explanation was validated. |
-| Notebook | Validated 25 numbered sections and all embedded sources. Ran 24 code cells in a fresh CPU kernel and checked all 47 ZIP members. Repeated a loader check with two spawned workers in a notebook kernel. | Neither live Colab nor Kaggle was accessible. CPU mode intentionally avoids Drive and research acquisition. |
-| Serving | Streamlit launched on port 8501. AppTest exercised unavailable, corrupted and isolated model-double paths, reports, frame selection, dynamic tables and run mismatch. Playwright exercised all six views, three widths, file uploads and sampling. | Chromium used local hosting with no research detector. The optional HTTPS bundle path used a test response. No public deployment occurred. |
-| Privacy | Only trusted operator checkpoints load with weights-only deserialization. Uploads are bounded. Temporary clips use a scoped directory. Serving bundles allow only the detector and aggregate artifacts. No research media, token, checkpoint or runtime export is tracked. | Operators must review rights, hosting logs, retention, access control and malicious-input isolation before any public service. |
-
-## Regression results
-
-- **45 tests passed** in the development environment and again in a clean virtual environment. Both final pytest runs completed without warnings.
-- The standalone experiment and notebook produced the same fixture run ID, `smoke-24c2a9f284c52c20`. All tensors in each of the three best checkpoints were exactly equal between the two runs.
-- A [fixed-tensor CPU timing check](CPU_BENCHMARK.csv) measured median forward latency between 9.04 and 18.29 ms. These numbers contain no classification-quality information.
-- Browser checks used widths of 390, 820 and 1,440 pixels. A broken image produced a warning, the permitted photo produced a selected crop and a 20-frame generated clip responded to a slider change from 12 to 13 samples.
-
-## Changes made during review
-
-The duplicate test initially reversed the search function’s pair order. The assertion now checks the exact later-index, earlier-index pair. Duplicate grouping also compares full-image and crop hashes across views. The data summary skips all-null JPEG columns. An OOM-adjusted batch size carries into later stages. The video reader checks container signatures and rejects invalid frame dimensions and durations. After a Python fork warning, the DataLoader switched to spawned workers and importable, lightweight row records. Both a notebook-kernel check and the regression suite passed with that change.
+| Installation | Linux x86-64, Python 3.12.14, CPU PyTorch 2.8.0 and torchvision 0.23.0. Both development and clean environments passed dependency checks and **50 pytest tests** each. Ruff lint and formatting checks passed. | No Community Cloud build or non-Linux installation tested. |
+| Data handling | Fixture tests cover archive checks, pairing, duplicate grouping across images and crops, source links, identity links, corrupt uploads, orientation and normalization. | Missing swap donors and undetected faces may bias the benchmark. Source permissions need review before redistribution. |
+| Training | CPU tests cover all stages, finite updates, fixed BatchNorm, simulated out-of-memory handling and exact replay after interruption. The research checkpoint and three validation rows came from the Colab run. | Live GPU interruption, Drive recovery and concurrent writers remain untested. |
+| Notebook | The self-contained notebook passed validation. A fresh CPU kernel executed 24 code cells across 25 sections. The software run uses test patterns and a separate ID, `smoke-24c2a9f284c52c20`. | The CPU exercise checks reproducibility of the software. It cannot reproduce GPU performance. |
+| Explanations | Grad-CAM for both classes produced finite, nonconstant 224 × 224 maps on a public sample and a decoded frame. Tests cover removal of temporary hooks. | Attribution can emphasize compression or background cues. It cannot establish edit boundaries. |
+| Browser | Chromium exercised an image upload, a no-face image, MP4 sampling, frame selection, overlays and both downloadable reports. The image and all 12 sampled frame scores matched direct CPU inference within 0.00001. The four evaluation tabs and the measure selector worked. Layout checks used widths of 390, 820 and 1,440 pixels. | A repeated photograph was encoded into a 20-frame test clip. The check provides no video accuracy estimate. |
+| Serving | Private ZIP verification, the 12-member allowlist, mismatched runs, altered measurements and invalid digests were tested. Hosted direct-download logic used a simulated HTTPS response. | No external deployment, public endpoint, live private host or GitHub push. |
 
 ## Release decision
 
-Keep the work on the local development branch for review. Do not use this project to make an authenticity determination. After permissions are confirmed, run the GPU notebook, inspect matched examples and exclusions, examine the independent test and robustness reports, and seek a separate dataset for external validation. Review dataset and model rights before sharing any artifact.
+Keep the model and full research archive private. Review the source on `feature/deeptrace-research`. The [deployment guide](DEPLOYMENT.md) covers local startup and optional private hosting. Before broader use, review permissions and operational privacy, inspect the full split and exclusion manifests, and evaluate an independent dataset with the saved threshold. The prototype cannot establish authenticity.

@@ -1,5 +1,7 @@
 # DeepTrace AI engineering log
 
+**Current status** — The Colab research checkpoint is integrated and verified on CPU. The last section covers the handoff. Earlier entries describe development before the model was available.
+
 ## Setup
 - Inspected the clean initial commit d7c19f3 on work (origin/main) with git status, git log, git branch -avv. Created feature/deeptrace-research.
 - Python 3.12.14, AMD EPYC, 3 logical CPUs visible, cgroup quota 2 CPUs and 8 GiB, 7.5 GiB free disk. No NVIDIA runtime found (lscpu, free -h, df -h, cgroup limits, which nvidia-smi).
@@ -30,3 +32,14 @@
 - python scripts/browser_check.py passed the final Chromium checks on all pages. python -m scripts.benchmark runs/smoke-24c2a9f284c52c20 produced the CPU timing CSV. The final audit and portfolio materials include 45 interview questions and three resume bullets.
 - Current state is ready for code review. No remote write, public deployment or paid service was used. The only model artifacts in this workspace are ImageNet weights and ignored software-test checkpoints. No scoring model is enabled in the app.
 - Remaining work requires dataset access and confirmed usage rights, a GPU runtime, Drive authorization for persistent Colab training, research evaluation, independent data and any later hosting approval. See docs/COLAB_SETUP.md and docs/FINAL_AUDIT.md.
+
+## Colab handoff and integration
+- Received the user's serving.zip and serving.sha256. The submitted ZIP had an extra copy of the checksum and different ZIP platform metadata. Its SHA-256 differed. Repacked the 12 unchanged payloads with the original Python ZIP metadata and verified an exact match to the separately supplied digest before loading the checkpoint. The original uploads are untouched.
+- Verified run dff-1edfb4ccdddc1cf6 (Tesla T4), non-fixture checkpoint, source fingerprint, selected stage, calibration and supplied CSVs. Preserved the original training modules so the source fingerprint remains reproducible. The archived exports, weights and local private folder stay outside Git.
+- Added local SHA-256 verification and restricted extraction in dashboard/bundle.py. Dashboard checks the three validation stages, winning threshold, confusion counts, classification metrics, robustness deltas and grouped error totals. Added a performance summary, model comparison, interactive perturbation view and group diagnostics.
+- Started Streamlit on port 8501. Ran python -m scripts.check_trained_app in headless Chromium. Both downloaded JSON reports matched direct CPU inference, including all 12 sampled frame scores. A blank image yielded no score. Checked Grad-CAM overlays and frame switching with a public Matplotlib sample and a repeated-frame test MP4. Dashboard checks passed at widths of 390, 820 and 1,440 pixels.
+- Added negative tests for archive and evaluation failures. python -m pytest -q passed 50 tests in each of the development and clean virtual environments. python -m pip check passed in both. Updating research documentation and preparing separate source and private packages.
+- Re-ran python scripts/verify_notebook.py. The unmodified self-contained notebook passed all 24 code cells in a fresh CPU software-test kernel. The research result was imported from Colab without retraining or retuning. Test accuracy 81.43%, recall 90.48%, ROC-AUC 0.904. The 14 transformations include a decline to 67.78% accuracy with Gaussian blur.
+- Built a source-only ZIP with git archive and a private copy containing the two verified serving files. Extracted them into separate temporary directories. Ran scripts/browser_check.py on the source package and python -m scripts.check_trained_app on the private one. Both passed. With a deliberately altered checksum in an isolated copy, scoring and the performance tables remained disabled.
+- Updated README, deployment instructions, experiment results, model card, dataset notes, interview answers and resume bullets. Release remains on feature/deeptrace-research. No external write, deployment or purchase. No further GPU training is required for this app.
+- Remaining research work includes auditing the full private split and exclusion manifests and validating the locked detector against independent authorized media. No measured video accuracy is available. The local Streamlit app uses port 8501. Hosting would require a separate authorization and a trusted private artifact location.

@@ -1,5 +1,7 @@
 # Run the private project on a free GPU
 
+Run `dff-1edfb4ccdddc1cf6` already has a verified serving package. To use that model, follow the [CPU app guide](DEPLOYMENT.md). Rerun the notebook only to reproduce or extend the experiment.
+
 ## Open the self-contained notebook
 
 1. Confirm permission to use the [selected dataset](DATASET.md) and store private research outputs. Save [DeepTrace_AI_Complete.ipynb](../notebooks/DeepTrace_AI_Complete.ipynb) from this workspace.
@@ -20,7 +22,11 @@ MyDrive/DeepTrace-AI/dff-<run-id>/
   manifests/
   results/
   exports/dff-<run-id>.zip
+  exports/serving.zip
+  exports/serving.sha256
 ```
+
+Download the two serving files individually. Adding the checksum to the ZIP or recompressing it changes the archive digest. The larger run archive includes private examples and training states. Keep it in protected storage for audits.
 
 After interruption, run the same notebook from the top with the same Drive account. Local caches may have been lost. Reacquisition and verification can repeat. The experiment key includes input fingerprints, source code and configuration. Changed inputs or code get a separate directory. Matching stages restore the most recent complete epoch or skip completed training. Evaluation and export can be regenerated. Never run two writers against the same folder. Preserve a copy of important results before rerunning on a different runtime.
 
