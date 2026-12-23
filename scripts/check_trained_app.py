@@ -11,7 +11,7 @@ import cv2
 import matplotlib
 from playwright.sync_api import sync_playwright
 
-from dashboard.bundle import read_results, unpack
+from dashboard.bundle import BUNDLED, read_results, verify_model
 from src.inference import analyze, load_detector
 from src.video_processing import analyze_frames, sample
 
@@ -41,10 +41,8 @@ def check_report(page, expected):
 
 
 def check_app(folder, port):
-    private = ROOT / "private"
-    unpack(private / "serving.zip", (private / "serving.sha256").read_text().strip(), folder)
-    model = load_detector(folder / "checkpoints/detector.pt")
-    _, test, stress, _ = read_results(folder, model)
+    model = load_detector(verify_model(BUNDLED))
+    _, test, stress, _ = read_results(BUNDLED, model)
     photo = Path(matplotlib.get_data_path()) / "sample_data/grace_hopper.jpg"
     clip = folder / "fixture.mp4"
     frame = cv2.imread(str(photo))

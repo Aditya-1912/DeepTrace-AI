@@ -49,3 +49,9 @@
 - Created and pushed the annotated model-v1 tag at 010c3e1 with the expected archive SHA-256. The Cloud workspace rejected release creation over its API with HTTP 403. The tag contains no weights. Creating a release and attaching the verified serving.zip requires a repository owner session. The app expects the published asset, not a source archive.
 - Added dashboard/release.py, integrated Streamlit Secrets and documented the deployment settings. The app uses a fixed GitHub repository, tag and digest. It omits authorization on signed storage requests, limits bytes during download and verifies payloads before loading. The training modules and notebook are unchanged.
 - python -m pytest -q passed 70 tests. ruff check ., ruff format --check . and python -m pip check passed. A headless Chromium run used a temporary source tree without a private folder, a dummy secret, simulated GitHub responses and the verified ZIP. Only one download occurred. Both JSON reports matched direct CPU inference. Live GitHub asset retrieval and Community Cloud deployment still require independent verification.
+
+## Reproducing the project from a private clone
+
+- GitHub main at 010c3e1 lacked the private release loader from c3a3a6e. Started feature/reproducible-setup on the latter revision to preserve both histories.
+- With the owner's approval, included the selected inference checkpoint and 11 aggregate evaluation files from the verified export. Pinned the manifest digest, restricted the Git exceptions to the exact serving files and kept the repository private. Raw media, resumable training checkpoints, credentials and Drive archives remain excluded.
+- The app now checks the bundled files before consulting any legacy release token. A damaged bundle disables scoring. The offline check confirmed the saved totals, loaded the CPU detector and scored a Matplotlib sample. The release and bundled-model test suites passed.

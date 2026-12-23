@@ -140,7 +140,8 @@ def test_does_not_display_token_or_signed_url(tmp_path, fetch, metadata):
     assert "private-value" not in str(error.value) and TOKEN not in str(error.value)
 
 
-def test_streamlit_private_release_error(monkeypatch, fetch):
+def test_streamlit_private_release_error(monkeypatch, fetch, tmp_path):
+    monkeypatch.setattr("dashboard.bundle.BUNDLED", tmp_path / "missing")
     monkeypatch.delenv("DEEPTRACE_RUN", raising=False)
     monkeypatch.delenv("DEEPTRACE_ARTIFACT_URL", raising=False)
     monkeypatch.delenv("DEEPTRACE_GITHUB_TOKEN", raising=False)

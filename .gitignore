@@ -253,3 +253,22 @@ kaggle.json
 # Operator-provided serving artifacts
 /private/
 serving.sha256
+
+# Only the verified inference files for the private repository belong in model/.
+/model/**
+!/model/SHA256SUMS
+!/model/checkpoints/
+!/model/checkpoints/detector.pt
+!/model/results/
+!/model/results/provenance.json
+!/model/results/validation.csv
+!/model/results/test.csv
+!/model/results/robustness.csv
+!/model/results/errors.csv
+!/model/figures/
+!/model/figures/training.png
+!/model/figures/val_cnn.png
+!/model/figures/val_frozen.png
+!/model/figures/val_finetune.png
+!/model/figures/test.png
+!/model/figures/robustness.png

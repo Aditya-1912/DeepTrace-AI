@@ -1,0 +1,33 @@
+{
+  "run": "dff-1edfb4ccdddc1cf6",
+  "config": {
+    "seed": 42,
+    "size": 224,
+    "pairs": 4000,
+    "margin": 0.2,
+    "phash_distance": 5,
+    "batch": 16,
+    "workers": 2,
+    "epochs": {
+      "cnn": 12,
+      "frozen": 6,
+      "finetune": 4
+    },
+    "lr": {
+      "cnn": 0.001,
+      "frozen": 0.001,
+      "finetune": 5e-05
+    },
+    "weight_decay": 0.0001,
+    "patience": 3,
+    "smoke": false
+  },
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "torchvision": "0.29.1+cu130",
+  "cuda": "13.0",
+  "hardware": "Tesla T4",
+  "cv2": "4.14.0",
+  "numpy": "2.4.6",
+  "code_sha256": "bcc9b27a392357372c6aa1fe82cf141197a5efd616e1158c162b55196582a0ef"
+}

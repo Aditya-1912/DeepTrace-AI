@@ -7,6 +7,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from dashboard.bundle import BUNDLED, verify_model
+
 ROOT = Path(__file__).resolve().parent
 RUN = Path(os.environ.get("DEEPTRACE_RUN", ROOT))
 
@@ -375,6 +377,14 @@ if "DEEPTRACE_RUN" not in os.environ and os.environ.get("DEEPTRACE_ARTIFACT_URL"
     except Exception:
         CKPT = None
         st.warning("The hosted model could not be verified. Scoring is disabled.")
+elif "DEEPTRACE_RUN" not in os.environ and BUNDLED.exists():
+    # Prefer the verified files in Git even when a legacy release token is still set.
+    RUN = BUNDLED
+    try:
+        CKPT = verify_model(RUN)
+    except (OSError, ValueError):
+        CKPT = None
+        st.warning("Scoring disabled. Restore the complete model directory from a trusted clone.")
 elif "DEEPTRACE_RUN" not in os.environ and (token := release_token()) is not None:
     from dashboard.release import SHA256, ReleaseError
 

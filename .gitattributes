@@ -1,0 +1,3 @@
+# Keep the exported payload byte-identical even with core.autocrlf enabled.
+model/** -text
+*.pt binary

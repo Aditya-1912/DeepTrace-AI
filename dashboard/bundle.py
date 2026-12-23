@@ -9,7 +9,24 @@ from zipfile import ZipFile
 
 import pandas as pd
 
+from src.config import ROOT
 from src.serving import FILES, MAX
+from src.utils import digest
+
+BUNDLED = ROOT / "model"
+MANIFEST_DIGEST = "09ec2347af101216a55dbbbb43425a1a7ab4003e58ca26acba2d1b4a2cd61742"
+
+
+def verify_model(folder):
+    """Verify the exact deployment files in a private clone before loading tensors."""
+    manifest = (folder / "SHA256SUMS").read_bytes()
+    if hashlib.sha256(manifest).hexdigest() != MANIFEST_DIGEST:
+        raise ValueError("Incorrect model manifest")
+    expected = manifest.decode("ascii").splitlines()
+    measured = [f"{digest(folder / name)}  {name}" for name in FILES]
+    if measured != expected:
+        raise ValueError("Model contents differ from the verified export")
+    return folder / "checkpoints/detector.pt"
 
 
 def unpack(archive, checksum, dest):
