@@ -1,96 +1,52 @@
-# Serving and deployment
+# Run and deploy DeepTrace AI
 
 ## Private Streamlit deployment
 
-The GitHub release loader is included on `feature/private-release-loader`. Use that branch for an immediate test, or choose `main` once the change is merged. The original `model-v1` Git tag records the training source revision. Deploy the app from a branch with `dashboard/release.py`.
+The private repository includes the trained model and its evaluation files. Streamlit needs permission to read the private repository. Once the code is checked out, the app reads the detector directly from disk.
 
-### 1. Attach the verified model to the release
+1. In [Streamlit Community Cloud](https://share.streamlit.io/), connect the private repository `Aditya-1912/DeepTrace-AI`, choose **main** and set the entry point to **app.py**.
+2. Select **Python 3.12** under advanced settings. Leave `DEEPTRACE_RUN` and `DEEPTRACE_ARTIFACT_URL` unset. The default configuration needs no application secrets, external ZIP, Drive mount or GPU.
+3. Restrict viewer access and deploy. Look for **Research model loaded** on Home. On **Model Performance**, confirm run `dff-1edfb4ccdddc1cf6`, 630 test images, 81.43% accuracy and the 32.85% threshold.
+4. Test an authorized image and its JSON report. A model score alone cannot establish authenticity.
 
-Open [the model-v1 release](https://github.com/Aditya-1912/DeepTrace-AI/releases/tag/model-v1) in the private repository. If only the tag exists, [create a release](https://github.com/Aditya-1912/DeepTrace-AI/releases/new?tag=model-v1&title=DeepTrace%20AI%20model%20v1). Select the existing `model-v1` tag. Attach the verified **serving.zip** and wait for the upload to finish. Choose **Publish release**. A draft is unavailable to the read-only app token.
+An existing deployment may still track `feature/private-release-loader`. Updating GitHub's default branch does not change the branch that Streamlit watches. Confirm the deployment uses the new main revision before retiring any old release credentials. A deployment already on this version ignores the legacy GitHub token when the bundled model is present.
 
-The app expects exactly 16,636,828 bytes with SHA-256 `e1d1a71f8641a76dcf77b7fa0f1df656f850335b7756f387b34ea34ec639a2ff`. Keep the archive intact. The GitHub source ZIP, full project ZIP and full training archive are different files. The loader pins the checksum in source, so a separate checksum upload is unnecessary. Keep the repository private. Any reader of the repository can access the release assets, including the weights. Review and remove private assets before a change in repository visibility.
+### Access and privacy
 
-### 2. Configure a read-only token
+Anyone with repository read access can retrieve the weights. Keep this project private. Removing a file in a later commit leaves it in earlier Git history. Use a separate reviewed source-only repository for public sharing if the necessary permissions are in place. Never upload training archives, credentials or private photos.
 
-In GitHub, [create a fine-grained personal access token](https://github.com/settings/personal-access-tokens/new). Name it `DeepTrace Streamlit` and choose an expiration. Set the resource owner to `Aditya-1912`. Under **Repository access**, choose **Only select repositories** and select **DeepTrace-AI**. Under **Repository permissions**, set **Contents** to **Read-only**. GitHub adds mandatory metadata access. No write access is required. Copy the token directly to Streamlit Secrets and keep it out of Git, screenshots, issue comments, logs and chat.
+## Local startup and recovery
 
-### 3. Start Streamlit
-
-1. Open [Streamlit Community Cloud](https://share.streamlit.io/). Use the private repository `Aditya-1912/DeepTrace-AI`, the branch chosen above and entry point `app.py`. Confirm that viewer access is restricted.
-2. Under **Advanced settings**, choose Python **3.12**. Paste the single top-level line below in **Secrets**, replacing the placeholder inside the quotes. Leave `DEEPTRACE_RUN` and `DEEPTRACE_ARTIFACT_URL` unset.
-
-```toml
-DEEPTRACE_GITHUB_TOKEN = "replace-with-the-fine-grained-token"
-```
-
-3. Save the settings and deploy. For an existing deployment use **Settings → Secrets** and reboot. The host downloads the bundle once per cached resource and verifies it before loading the model on CPU. No Drive mount, training session or GPU is needed.
-4. Check **Research model loaded** on Home and run `dff-1edfb4ccdddc1cf6` with 630 test images on **Model Performance**. Check one authorized image and its JSON report.
-
-### Troubleshooting
-
-| Symptom | Check |
-|---|---|
-| Model unavailable without a GitHub warning | Confirm the branch contains `dashboard/release.py` and the secret is spelled exactly as shown, outside any TOML section. |
-| Access failure | Confirm token expiration, repository selection and Contents read permission. GitHub can report 404 for an inaccessible private release. |
-| Missing release asset | Check that the release is published under the exact tag and the attachment is named `serving.zip`. A tag alone contains no model. |
-| Verification failed | Check the ZIP size and SHA-256. Restore the verified file without recompressing it. |
-| Token rotated | Replace the secret and reboot the app to clear the cached resource. Revoke unused credentials. |
-
-The app contacts GitHub's fixed release endpoint with the token. For a signed redirect, it accepts only approved GitHub HTTPS hosts, drops the authorization header and checks the downloaded bytes against the pinned digest. It also checks the exact list of 12 archive members before extraction. A failed check disables scoring. Streamlit Secrets is server-side storage. Keep access to the deployed branch restricted to trusted maintainers, who can change code running with those secrets.
-
-## Cloud workspace
-
-Run the following commands on a hosted Linux x86-64 environment with Python 3.12. The requirements pin CPU PyTorch wheels. Keep Colab on its separate installation path.
+Use the [fresh clone instructions](../README.md#run-from-a-fresh-clone). Once the dependencies are installed, run the checks below from the repository root.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-streamlit run app.py --server.address 0.0.0.0 --server.port 8501
+python -m scripts.verify_model
+python -m streamlit run app.py --server.port 8501
 ```
 
-Check the health URL at `http://127.0.0.1:8501/_stcore/health` from the same machine. This workspace has no configured HTTP preview portal. To obtain an owner-only link, use **Edit Environment → HTTP Previews**, add 8501 and choose **Apply to this chat**. A one-off server may need restarting after sleep.
+The verification command checks all 12 files using the pinned manifest digest. It loads the selected checkpoint on CPU, cross-checks the saved evaluation records and scores an included Matplotlib sample. The app checks file integrity before loading the detector with weights-only deserialization. The checkpoint and evaluation files belong to the same run.
 
-## Load the private package
+| Symptom | How to recover |
+|---|---|
+| Scoring disabled after a verification error | Check `git status --short -- model`. Preserve local edits, then try a fresh clone of main and rerun the check. |
+| Missing model or request for a token | Check that the checkout includes `model/checkpoints/detector.pt` and `model/SHA256SUMS`. Older branches and the historical model-v1 tag predate the bundled detector. |
+| Wrong run or model | Check for an explicit `DEEPTRACE_RUN` or `DEEPTRACE_ARTIFACT_URL` override. Restart Streamlit after changing the configuration. |
+| No frontal face detected | Use a clearer front-facing image. This message occurs before scoring. |
+| No prior Drive folder or example ZIP | Use the [sample recovery notebook](../notebooks/DeepTrace-Get-Images.ipynb) or [direct dataset check](../README.md#recheck-the-20-test-pairs). |
 
-Extract the outer project ZIP. From the directory containing `app.py`, the layout should be as follows.
+## Optional model sources
 
-```text
-DeepTrace-AI/
-  app.py
-  private/
-    serving.zip
-    serving.sha256
-```
+The app checks sources in this order. Use trusted operator-provided files only. Never accept a model or download URL from an app visitor.
 
-The private package includes both files. With a source-only checkout, copy them from a trusted export into the ignored `private/` directory. Keep the checksum outside the serving ZIP. Never commit that directory or upload the outer private package to GitHub. No Drive connection or model download is needed for local inference once dependencies are installed.
+1. **Custom run directory** — Set `DEEPTRACE_RUN` to the root of a trusted extracted training run containing `checkpoints/detector.pt`, `results/` and `figures/`. This bypasses bundled file verification. Check the run independently first.
+2. **Private HTTPS archive** — Set `DEEPTRACE_ARTIFACT_URL` and `DEEPTRACE_ARTIFACT_SHA256` to an approved direct download and its trusted SHA-256 digest. Keep private URLs in server secrets. The downloader rejects redirects and enforces a 64 MiB size limit.
+3. **Default private clone** — The `model/` directory supplies the verified detector, provenance, four evaluation tables and six evaluation charts. A missing or corrupted member disables scoring.
+4. **Legacy GitHub release** — If the entire `model/` directory is absent, the optional `DEEPTRACE_GITHUB_TOKEN` secret enables the [model-v1 release](https://github.com/Aditya-1912/DeepTrace-AI/releases/tag/model-v1). Use a repository-scoped, read-only Contents token. The loader requires the exact `serving.zip` asset of 16,636,828 bytes with SHA-256 `e1d1a71f8641a76dcf77b7fa0f1df656f850335b7756f387b34ea34ec639a2ff`. It drops authorization on allowed signed storage redirects. Keep credentials out of the repository.
+5. **Legacy local package** — In a source-only copy, place a trusted `serving.zip` and its separate `serving.sha256` under ignored `private/`. Use the original export without recompressing it.
+6. **Project root** — With no earlier source configured the app checks for an extracted checkpoint at the project root. Without a model it offers media previews.
 
-At startup, the app checks the local archive against the companion SHA-256, limits expanded size and accepts only the 12 expected members. It extracts to process-local temporary storage. The checkpoint loader uses weights-only CPU deserialization. An invalid bundle disables scoring. Keep both files protected because a checksum supplied by an untrusted party cannot establish who created a model.
-
-For the integrated run, open **Model Performance** and check the run ID `dff-1edfb4ccdddc1cf6`, 630 held-out images, 81.43% accuracy and the 32.85% threshold. Keep reports and operational data private.
-
-## Other artifact sources
-
-The app checks these options in order.
-
-1. **Extracted directory.** Set `DEEPTRACE_RUN` to a trusted private run directory containing `checkpoints/detector.pt`, `results/provenance.json`, the four evaluation CSVs and corresponding figures. This path skips ZIP verification. The operator must verify the files beforehand.
-2. **Private HTTPS download.** Set the two variables described below. Do not accept a visitor-supplied URL or model.
-3. **Private GitHub release.** Set only `DEEPTRACE_GITHUB_TOKEN` in Streamlit Secrets as described above.
-4. **Local private package.** Place the two verified files in `private/`.
-5. **Project directory.** The app checks for a trusted extracted run directly in the project. Without a checkpoint it offers previews.
-
-Restart Streamlit after switching artifact sources.
-
-## Alternative direct HTTPS host
-
-A source-only deployment supports previews and displays the unavailable-model notice. A successful research notebook produces a separate `exports/serving.zip` and `serving.sha256`. This smaller package contains the detector, run metadata, aggregate tables and performance figures. It omits training states, source manifests, face illustrations and per-image results. Inspect it and confirm redistribution rights before hosting.
-
-For an ephemeral deployment, place only the approved serving archive on a trusted private host with a direct HTTPS download. Configure two top-level secrets in Streamlit, `DEEPTRACE_ARTIFACT_URL` for the private URL and `DEEPTRACE_ARTIFACT_SHA256` for the 64-character lowercase digest from the trusted run. Leave `DEEPTRACE_RUN` unset. An explicit DEEPTRACE_RUN directory takes precedence. Store signed URLs only in the secret store and renew them when they expire. This alternative direct URL mode rejects redirects. The app enforces a 64 MiB cap on both downloaded and expanded data, checks the checksum and accepts only the expected file list. A verification failure disables scoring.
-
-Never commit Drive exports, input images, secrets or private example crops. Do not share a service until privacy, file retention, resource limits and model rights have been reviewed. The hosted download has only been tested with an in-process response fixture.
+The archive modes enforce the expected file list. A checksum verifies consistency with an expected value. Check the source of a new archive and checksum before using either.
 
 ## Acceptance checks
 
-With development dependencies and Chromium installed, run `python -m scripts.check_trained_app` against the private app on port 8501. The check uploads a Matplotlib sample photo and a repeated-frame MP4 to loopback, compares both JSON reports against direct inference and exercises the four evaluation tabs. Use `python scripts/browser_check.py` for the source-only app.
-
-Open all six views. Verify bad inputs produce no score. Check a permitted image and a supported short clip, compare selected frame scores against the same CPU checkpoint, download a JSON report and verify that the run ID and threshold match the research run. Check that restarting without the artifact disables scoring. Confirm that upload contents cannot appear in another session.
+With development dependencies and Chromium installed, start the default app on port 8501. In another activated terminal run `python -m scripts.check_trained_app`. It uploads a Matplotlib sample and a repeated-frame MP4 to loopback, compares their reports with CPU inference, checks no-face handling and exercises all four evaluation tabs. Video scoring has no separate accuracy benchmark.

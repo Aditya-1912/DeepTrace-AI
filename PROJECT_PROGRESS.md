@@ -61,3 +61,9 @@
 - Added a standalone CPU notebook with a hash index for the original 30 matched pairs. The default path uses the publisher archives without mounting Drive. It can still sample from a private split on request. No source filenames, photos or per-image predictions are in the index.
 - Reconstructed all 60 images byte-for-byte using local archive fixtures made from the supplied pairs. Local network policy blocked the publisher's redirected archive requests. Live retrieval could not be confirmed here.
 - Added an evaluation command that verifies each test image against the fixed index. Fresh CPU inference reproduced all 40 original Colab decisions. The detector correctly classified 15 of 20 originals and 19 of 20 edits. These are a subset of the 630-image benchmark.
+
+### Fresh GitHub clone checks
+
+- Cloned feature/reproducible-setup at 0c517c6 into a separate directory without private/, data/, runs/ or Streamlit secrets. Used a separate Python 3.12.14 environment with the pinned CPU dependencies. pip check, Ruff lint and formatting, the offline model check and 75 tests passed.
+- Executed all 24 code cells in the training notebook and all three CLI training stages on CPU test patterns with the cached ImageNet weights. No new GPU training or evaluation on the full publisher dataset took place.
+- Tested the cloned app in headless Chromium on loopback. The image and MP4 reports matched direct CPU inference. The dashboard passed all four tab checks and three viewport widths. A separate Streamlit AppTest submitted all 40 held-out sample images and matched the Colab classifications and the local detector's displayed scores. The hosted Streamlit deployment was unchanged.

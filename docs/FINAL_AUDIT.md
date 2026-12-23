@@ -2,7 +2,7 @@
 
 **Readiness — FUNCTIONAL WITH DOCUMENTED LIMITATIONS**
 
-The trained Colab model runs in Streamlit on CPU. The aggregate results support an image benchmark for one manipulation family. No independent evaluation of real videos or unseen generators has been completed. The Git branch excludes private model weights, credentials and input media.
+The trained Colab model runs in Streamlit on CPU. The aggregate results support an image benchmark for one manipulation family. No independent evaluation of real videos or unseen generators has been completed. The private Git repository contains the inference model and aggregate figures. Input media and credentials are excluded.
 
 ## Provenance and integrity
 
@@ -21,7 +21,7 @@ The app checks the confusion-derived metrics, class totals, clean robustness ref
 
 | Area | Completed checks | Remaining limits |
 |---|---|---|
-| Installation | Linux x86-64, Python 3.12.14, CPU PyTorch 2.8.0 and torchvision 0.23.0. Both development and clean environments passed dependency checks and **70 pytest tests** each. Ruff lint and formatting checks passed. | No Community Cloud build or non-Linux installation tested. |
+| Installation | Linux x86-64, Python 3.12.14, CPU PyTorch 2.8.0 and torchvision 0.23.0. A fresh private clone passed dependency checks and **75 pytest tests**. Ruff lint and formatting checks passed. | No Community Cloud build or non-Linux installation tested. |
 | Data handling | Fixture tests cover archive checks, pairing, duplicate grouping across images and crops, source links, identity links, corrupt uploads, orientation and normalization. | Missing swap donors and undetected faces may bias the benchmark. Source permissions need review before redistribution. |
 | Training | CPU tests cover all stages, finite updates, fixed BatchNorm, simulated out-of-memory handling and exact replay after interruption. The research checkpoint and three validation rows came from the Colab run. | Live GPU interruption, Drive recovery and concurrent writers remain untested. |
 | Notebook | The self-contained notebook passed validation. A fresh CPU kernel executed 24 code cells across 25 sections. The software run uses test patterns and a separate ID, `smoke-24c2a9f284c52c20`. | The CPU exercise checks reproducibility of the software. It cannot reproduce GPU performance. |
@@ -29,6 +29,10 @@ The app checks the confusion-derived metrics, class totals, clean robustness ref
 | Browser | Chromium exercised an image upload, a no-face image, MP4 sampling, frame selection, overlays and both downloadable reports. The image and all 12 sampled frame scores matched direct CPU inference within 0.00001. The four evaluation tabs and the measure selector worked. Layout checks used widths of 390, 820 and 1,440 pixels. | A repeated photograph was encoded into a 20-frame test clip. The check provides no video accuracy estimate. |
 | Serving | Private ZIP verification, the 12-member allowlist, mismatched runs, altered measurements and invalid digests were tested. The GitHub release loader also passed a browser check using simulated GitHub responses, a dummy Streamlit secret and the verified ZIP. | The model-v1 tag is on GitHub. Live release access and Community Cloud deployment have not been verified. |
 
-## Release decision
+## Private clone verification
 
-Keep the model and full research archive private. The initial project was merged into main. Review the private release loader on `feature/private-release-loader`. The [deployment guide](DEPLOYMENT.md) covers local startup and optional private hosting. Before broader use, review permissions and operational privacy, inspect the full split and exclusion manifests, and evaluate an independent dataset with the saved threshold. The prototype cannot establish authenticity.
+Cloning the private GitHub branch recovered all 12 serving files. The checksum manifest was verified before loading the detector. The clone passed the offline sample check and the browser checks with no private package, Drive mount or release token. The software test completed all three training stages on generated patterns. The original GPU experiment was not repeated.
+
+The [pair notebook](../notebooks/DeepTrace-Get-Images.ipynb) restored 60 byte-identical images from local test archives built from the provided samples. The 40 held-out examples produced the same 40 decisions as the saved Colab predictions. There were 15 true negatives, 5 false positives, 1 false negative and 19 true positives. The [dataset source](DATASET.md) requires separate network access. The live publisher download was blocked in the test workspace.
+
+Keep the model and full research archive private. Use the [deployment guide](DEPLOYMENT.md) for local startup and optional private hosting. Before broader use, review permissions and operational privacy, inspect the full split and exclusion manifests, and evaluate an independent dataset with the saved threshold. The prototype cannot establish authenticity.

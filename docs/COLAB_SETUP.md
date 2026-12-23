@@ -1,10 +1,10 @@
 # Run the private project on a free GPU
 
-Run `dff-1edfb4ccdddc1cf6` already has a verified serving package. To use that model, follow the [CPU app guide](DEPLOYMENT.md). Rerun the notebook only to reproduce or extend the experiment.
+Run `dff-1edfb4ccdddc1cf6` is already saved in the private repository under [model/](../model/). To use that model, follow the [CPU app guide](DEPLOYMENT.md). Rerun the notebook only to reproduce or extend the experiment.
 
 ## Open the self-contained notebook
 
-1. Confirm permission to use the [selected dataset](DATASET.md) and store private research outputs. Save [DeepTrace_AI_Complete.ipynb](../notebooks/DeepTrace_AI_Complete.ipynb) from this workspace.
+1. Confirm permission to use the [selected dataset](DATASET.md) and store private research outputs. Save [DeepTrace_AI_Complete.ipynb](../notebooks/DeepTrace_AI_Complete.ipynb) from your clone or the GitHub notebook page using **Download raw file**.
 2. In [Google Colab](https://colab.research.google.com/) sign in and choose **File → Upload notebook**. Upload the .ipynb file. All source modules and YAML settings are embedded. There is no GitHub credential step and no Python code to edit.
 3. Choose **Runtime → Change runtime type**, select a free **T4 GPU** or another available free CUDA GPU and save. Select **Runtime → Run all**. Authorize Google Drive when prompted. Do not buy compute. If no free GPU is available, try the fallback below.
 4. Section 03 must show a GPU name for research mode. A CPU runtime runs a software test only. GPU mode first runs a small preflight on generated inputs in a separate folder. Section 07 then requests the two real research archives.
@@ -26,7 +26,7 @@ MyDrive/DeepTrace-AI/dff-<run-id>/
   exports/serving.sha256
 ```
 
-Download the two serving files individually. Adding the checksum to the ZIP or recompressing it changes the archive digest. The larger run archive includes private examples and training states. Keep it in protected storage for audits.
+For a new run, keep both serving files together if you want to transfer the model. The existing app already has its own copy of the original trained detector. Adding the checksum to the ZIP or recompressing it changes the archive digest. The larger run archive includes private examples and training states. Keep it in protected storage for audits.
 
 After interruption, run the same notebook from the top with the same Drive account. Local caches may have been lost. Reacquisition and verification can repeat. The experiment key includes input fingerprints, source code and configuration. Changed inputs or code get a separate directory. Matching stages restore the most recent complete epoch or skip completed training. Evaluation and export can be regenerated. Never run two writers against the same folder. Preserve a copy of important results before rerunning on a different runtime.
 
@@ -42,3 +42,9 @@ After interruption, run the same notebook from the top with the same Drive accou
 ## Kaggle fallback
 
 Import the same notebook into a **private** Kaggle Notebook. Enable internet and a free GPU in notebook settings, then run all cells. Kaggle uses `/kaggle/working/DeepTrace-AI/` and does not attempt to mount Drive. Save private outputs before losing the session. For resumption across sessions the prior run directory must be restored under that working directory. Kaggle access, quotas and persistence were not tested here.
+
+## Recover the original example pairs without Drive
+
+Open [DeepTrace-Get-Images.ipynb](../notebooks/DeepTrace-Get-Images.ipynb) in Colab. Leave the CPU runtime and original settings in place, then choose **Runtime → Run all**. The notebook uses the embedded checksums to retrieve the original sample from DeepFakeFace. It downloads `DeepTrace-Image-Pairs.zip` to your browser. If the browser blocks the download, use Colab's Files panel. The ZIP contains 10 training and 20 held-out pairs. Use only `test/` to check accuracy.
+
+Use `USE_SAVED_SPLIT` only for custom sampling with an existing split manifest. With default settings, the notebook reads no Drive files and does not include earlier model predictions. The [local evaluation command](../README.md#recheck-the-20-test-pairs) recomputes predictions from the detector in Git.

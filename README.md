@@ -4,6 +4,33 @@ DeepTrace AI studies facial manipulation in photographs and sampled video frames
 
 [Dashboard](assets/performance.png) · [Experiments](docs/EXPERIMENTS.md) · [Model card](docs/MODEL_CARD.md) · [Dataset](docs/DATASET.md) · [Audit](docs/FINAL_AUDIT.md) · [Engineering log](PROJECT_PROGRESS.md)
 
+## Run from a fresh clone
+
+The private repository includes the [trained detector](model/checkpoints/detector.pt), [evaluation tables](model/results), [figures](model/figures) and their [checksums](model/SHA256SUMS). **No separate ZIP, model token, Drive mount or retraining is needed to run the app.** Keep the repository private because the trained weights are in Git history.
+
+Use a GitHub account with access to this repository. These commands were tested on Linux x86-64 with Python 3.12 and Bash.
+
+```bash
+git clone https://github.com/Aditya-1912/DeepTrace-AI.git
+cd DeepTrace-AI
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m scripts.verify_model
+python -m streamlit run app.py --server.port 8501
+```
+
+Open [localhost:8501](http://localhost:8501). Look for **Research model loaded** and open **Model Performance**. The verification command checks the exported files, reads the saved 513/630 result and scores a local sample photo. Once dependencies are installed the default app works offline.
+
+| Goal | Where to start |
+|---|---|
+| Deploy the private app | [Streamlit setup](docs/DEPLOYMENT.md#private-streamlit-deployment) using `main` and `app.py` |
+| Get the same image pairs again | Open [DeepTrace-Get-Images.ipynb](notebooks/DeepTrace-Get-Images.ipynb) in Colab on CPU and choose **Run all** |
+| Recheck 40 held-out images | [Run the sample evaluation](#recheck-the-20-test-pairs) |
+| Train a new model | [Run the complete notebook](#reproduce-training-on-a-free-gpu) on a GPU |
+
+![Home page with the research model loaded](assets/home.png)
+
 ## Results on DeepFakeFace
 
 The fine-tuned EfficientNet-B0 classified **513 of 630 held-out images correctly (81.43%)**. It detected 285 of 315 InsightFace edits and flagged 87 of 315 WIKI originals. The false positive rate of **27.62%** makes independent review important, especially when manipulation is rare.
@@ -24,38 +51,33 @@ The Colab run used **632 validation images** to select the model and fit tempera
 
 Of 14 controlled transformations, Gaussian blur produced the largest accuracy drop, from 81.43% to 67.78%. See [all conditions and error analysis](docs/EXPERIMENTS.md). Results come from the checked Colab export for run `dff-1edfb4ccdddc1cf6`. They cover detectable faces in one image dataset. The video feature averages sampled frame scores and has no separate accuracy estimate.
 
-## Run the app
+## Recheck the 20 test pairs
 
-For Streamlit Community Cloud, follow the [private release setup](docs/DEPLOYMENT.md#private-streamlit-deployment). The app can load the pinned `model-v1` release with a repository-scoped read-only token stored in Streamlit Secrets. The model stays outside Git history.
-
-### Local CPU setup
-
-Use Python 3.12 on Linux x86-64. The [private package](docs/DEPLOYMENT.md) already contains the verified detector and results. The source repository excludes those files. To enable scoring from a source checkout, place the trusted `serving.zip` and `serving.sha256` side by side in `private/`. Leave the ZIP intact. With no detector, the app offers previews and face detection.
+For authorized research, review the [dataset terms](docs/DATASET.md). Choose one command from the repository root with the environment active.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m streamlit run app.py --server.port 8501
+# Without a saved ZIP, fetch the pinned WIKI and InsightFace archives (~2.85 GB).
+python -m scripts.evaluate_pairs --download
+
+# Or use the default pair export from the CPU notebook.
+python -m scripts.evaluate_pairs --zip /path/to/DeepTrace-Image-Pairs.zip
 ```
 
-Open the local URL printed by Streamlit. Check for **Research model loaded**, then choose **Model Performance** or try an authorized image. CPU inference needs no Colab session or Drive mount.
+Both paths check the exact bytes of the 40 test images against [the sample index](configs/sample_pairs.csv), ignore training images and write `runs/pairs/predictions.csv` locally. The [pair notebook](notebooks/DeepTrace-Get-Images.ipynb) can recover the 30 original pairs without the old Drive folder. It asks the publisher for partial downloads where available. Both recovery paths require access to the original source if no local copy exists.
 
-![Home page with the research model loaded](assets/home.png)
+On the supplied sample the saved model classified **34 of 40** correctly at the original 32.85% threshold. It detected 19 of 20 edits and flagged 5 of 20 originals. The 40 images are part of the 630-image test split. Use the full 81.43% result when describing benchmark accuracy.
 
 ## Reproduce training on a free GPU
 
 1. Review the [research-use caveats](docs/DATASET.md). Save the [self-contained notebook](notebooks/DeepTrace_AI_Complete.ipynb) and open [Google Colab](https://colab.research.google.com/). Choose **File → Upload notebook**. No GitHub token or source checkout is required.
 2. Select **Runtime → Change runtime type → T4 GPU** if available for free. Choose **Runtime → Run all** and authorize Google Drive. CPU mode automatically uses test patterns only.
-3. A successful GPU run writes a private archive under `MyDrive/DeepTrace-AI/dff-<id>/exports/`. See [resume and Kaggle details](docs/COLAB_SETUP.md). Keep the archive private since example figures can contain faces.
+3. A successful GPU run writes a private archive under `MyDrive/DeepTrace-AI/dff-<id>/exports/`. See [resume and Kaggle details](docs/COLAB_SETUP.md). Keep the archive private since example figures can contain faces. The repository preserves the selected model and training recipe. Exact training resumption requires the original private checkpoints. Results can vary with hardware and library versions.
 
 ## Reproduce the software checks
 
-These commands target a Linux x86-64 Cloud machine running Python 3.12. The notebook has a separate dependency path for CUDA.
+Use the activated Python 3.12 environment from the quick start. The notebook has its own CUDA setup.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
 export TORCH_HOME="$PWD/.cache/torch"
 python -m pip install -r requirements-dev.txt
 python -m pip check
@@ -65,7 +87,7 @@ python scripts/verify_notebook.py
 streamlit run app.py --server.port 8501
 ```
 
-The first smoke run needs access to download.pytorch.org for the hash-verified ImageNet weights. Use a writable TORCH_HOME if the default cache is read-only. In a second activated terminal, run `python -m scripts.check_trained_app` for the local private package or `python scripts/browser_check.py` for a source-only app without a detector. Use installed Chromium or install Playwright's browser with `python -m playwright install chromium`. The normal pytest suite needs no internet.
+The first smoke run needs access to download.pytorch.org for the hash-verified ImageNet weights. Use a writable TORCH_HOME if the default cache is read-only. In a second activated terminal, run `python -m scripts.check_trained_app` to check image and video reports against direct CPU inference. Use installed Chromium or install Playwright's browser with `python -m playwright install chromium`. The normal pytest suite needs no internet.
 
 To serve a trusted, extracted research run, set the environment variable `DEEPTRACE_RUN` to the folder containing checkpoints, results and figures. Start Streamlit again. [Deployment and privacy](docs/DEPLOYMENT.md) describes what to ship.
 

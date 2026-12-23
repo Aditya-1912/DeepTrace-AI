@@ -1,6 +1,6 @@
 # Model card · DeepTrace AI
 
-**Run `dff-1edfb4ccdddc1cf6`** uses an ImageNet-pretrained EfficientNet-B0 for binary facial manipulation classification. The private serving package includes the selected model. The source repository excludes weights and research media.
+**Run `dff-1edfb4ccdddc1cf6`** uses an ImageNet-pretrained EfficientNet-B0 for binary facial manipulation classification. The [private repository](../model/) includes the selected detector and aggregate evaluation artifacts. The underlying images and training checkpoints stay outside Git.
 
 ## Intended use
 
