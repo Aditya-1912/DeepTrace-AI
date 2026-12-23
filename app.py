@@ -1,7 +1,6 @@
 """Streamlit entry point. Run directories and checkpoints are operator-controlled."""
 
 import base64
-import json
 import os
 import time
 from pathlib import Path
@@ -57,7 +56,7 @@ def get_model(path, stamp):
 def status(model):
     if model:
         html(
-            '<div class="notice"><div class="led ready"></div><div><strong>Research model loaded</strong> Scores estimate manipulation on the selected face.</div></div>'
+            '<div class="notice"><div class="led ready"></div><div><strong>Research model loaded</strong> Image scores use a validation-selected threshold. Review false positives on the Model Performance page.</div></div>'
         )
     else:
         html(
@@ -153,12 +152,14 @@ def display_result(result, duration):
         ],
     ):
         c.metric(k, v)
+    st.caption(
+        "The threshold was selected on validation images. A score above it can still be a false positive, especially on blurry or low-resolution faces."
+    )
     if result["near_threshold"]:
         st.warning(
             "Within 10 percentage points of the decision threshold. Treat this prediction as uncertain."
         )
-    else:
-        st.caption("Distance from the threshold is not a confidence guarantee.")
+
     st.download_button(
         "Download analysis report",
         report(result, duration),
@@ -277,31 +278,9 @@ def performance(model):
             "No verified evaluation results loaded. Point DEEPTRACE_RUN to an extracted research run."
         )
         return
-    provenance = json.loads((p / "provenance.json").read_text())
-    if provenance["config"]["smoke"] or provenance["run"] != model.run:
-        st.warning("The evaluation files do not match the loaded model.")
-        return
-    import pandas as pd
+    from dashboard.performance import render
 
-    st.caption(f"Run {model.run} · positive class is manipulated")
-    for name, title, plots in [
-        (
-            "validation",
-            "Validation comparison",
-            ["training", "val_cnn", "val_frozen", "val_finetune"],
-        ),
-        ("test", "Held-out test", ["test"]),
-        ("robustness", "Robustness", ["robustness"]),
-        ("errors", "Error analysis", []),
-    ]:
-        st.subheader(title)
-        st.dataframe(pd.read_csv(p / (name + ".csv")), hide_index=True)
-        for plot in plots:
-            st.image(
-                str(RUN / "figures" / (plot + ".png")),
-                caption=plot.replace("_", " ").title(),
-                width="stretch",
-            )
+    render(RUN, model)
 
 
 def information(model):
@@ -326,7 +305,7 @@ Check whether the model emphasizes borders, text, backgrounds or compression pat
             "A research prototype for studying facial manipulation in images and sampled video frames.",
         )
         st.markdown("""#### Method
-A four-block CNN provides a baseline for ImageNet EfficientNet-B0 with a frozen backbone and selective fine-tuning. Model selection and temperature scaling use the validation split. The intended dataset pairs WIKI originals with InsightFace edits from [DeepFakeFace](https://huggingface.co/datasets/OpenRL/DeepFakeFace).
+A four-block CNN provides a baseline for ImageNet EfficientNet-B0 with a frozen backbone and selective fine-tuning. Model selection and temperature scaling use the validation split. The research dataset pairs WIKI originals with InsightFace edits from [DeepFakeFace](https://huggingface.co/datasets/OpenRL/DeepFakeFace).
 
 #### Responsible use
 Use only media you have permission to process. Detection can fail on profiles, occlusions and unfamiliar capture conditions. Errors may vary by population. Never use a score as the sole basis for an accusation or a high-stakes decision.
@@ -347,6 +326,17 @@ def hosted_run(url, sha):
     return folder
 
 
+@st.cache_resource(show_spinner="Checking the local model…")
+def private_run(archive, sha, stamp):
+    from tempfile import TemporaryDirectory
+
+    from dashboard.bundle import unpack
+
+    folder = TemporaryDirectory(prefix="deeptrace-")
+    unpack(archive, sha, folder.name)
+    return folder
+
+
 model = None
 CKPT = RUN / "checkpoints/detector.pt"
 if "DEEPTRACE_RUN" not in os.environ and os.environ.get("DEEPTRACE_ARTIFACT_URL"):
@@ -359,6 +349,18 @@ if "DEEPTRACE_RUN" not in os.environ and os.environ.get("DEEPTRACE_ARTIFACT_URL"
     except Exception:
         CKPT = None
         st.warning("The hosted model could not be verified. Scoring is disabled.")
+elif "DEEPTRACE_RUN" not in os.environ and (ROOT / "private/serving.zip").exists():
+    try:
+        archive = ROOT / "private/serving.zip"
+        sha = archive.with_suffix(".sha256").read_text().strip()
+        host = private_run(archive, sha, archive.stat().st_mtime_ns)
+        RUN = Path(host.name)
+        CKPT = RUN / "checkpoints/detector.pt"
+    except Exception:
+        CKPT = None
+        st.warning(
+            "Local model verification failed. Use the original serving.zip and matching serving.sha256."
+        )
 if CKPT and CKPT.is_file():
     try:
         model = get_model(str(CKPT), CKPT.stat().st_mtime_ns)

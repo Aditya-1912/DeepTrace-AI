@@ -249,3 +249,7 @@ manifests/
 credentials*.json
 *secret*.json
 kaggle.json
+
+# Operator-provided serving artifacts
+/private/
+serving.sha256

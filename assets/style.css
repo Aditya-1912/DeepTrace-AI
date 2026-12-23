@@ -80,3 +80,28 @@ div[data-testid=stMetricValue] {font-size:1.7rem}
 .brand {transform:translateY(-7px)}
 .hero p {margin-bottom:1rem!important}
 @media(max-width:760px){.brand{transform:none}.st-key-top [data-testid=stColumn]:last-child [data-testid=stVerticalBlock]{align-items:start}}
+
+/* Evaluation table and test metrics */
+.scoregrid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.scoregrid>div {padding:18px 21px;border:1px solid #273951;border-radius:14px;background:linear-gradient(115deg,#11243c,#0f1a2a)}
+.scoregrid small,.counts small {display:block;color:#aabed7;font-size:14px;font-weight:450}
+.scoregrid b {display:block;font-size:clamp(1.45rem,2.7vw,2.05rem);font-weight:680;letter-spacing:-.025em;line-height:1.4}
+.scoregrid>div:first-child {border-color:#205452;background:linear-gradient(115deg,#10353e,#0e232e)}
+.scoregrid>div:first-child b {color:#67ead6}
+table.counts {width:100%;margin:0;border-collapse:separate;border-spacing:5px}
+table.counts td,table.counts th {border:0;border-radius:10px;padding:10px;text-align:center;vertical-align:middle}
+table.counts th {color:#bdcce1;font-weight:550;font-size:.94rem;line-height:1.2}
+table.counts th:first-child {text-align:left;padding-left:0}
+table.counts td {background:#352a28;color:#ffca94;font-size:1.55rem;font-weight:650}
+table.counts td.match {color:#62ebd5;background:#11363c}
+.counts small {font-size:.82rem}
+.measure {display:flex;align-items:center;justify-content:space-between;padding:13px 2px;border-bottom:1px solid #24354b;color:#b3c6dc;font-size:1rem}
+.measure b {color:#e9f3ff;font-weight:620}
+@media(max-width:780px) {
+.scoregrid{grid-template-columns:1fr 1fr;gap:9px}
+.scoregrid>div {padding:10px 15px}
+.scoregrid>div:first-child {grid-column:span 2}
+table.counts th {font-size:.79rem}
+table.counts td,table.counts th {padding:6px 3px}
+.counts small {font-size:.74rem}
+}
