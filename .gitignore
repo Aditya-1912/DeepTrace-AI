@@ -221,3 +221,35 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local experiments, untrusted inputs and credentials
+data/
+datasets/
+runs/
+checkpoints/
+results/
+figures/
+exports/
+logs/
+uploads/
+manifests/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.zip
+*.mp4
+*.avi
+*.mov
+*.part
+*.tmp
+*.key
+*.pem
+.env.*
+credentials*.json
+*secret*.json
+kaggle.json
+
+# Operator-provided serving artifacts
+/private/
+serving.sha256

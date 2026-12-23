@@ -1,0 +1,11 @@
+seed: 42
+size: 224
+pairs: 4000
+margin: 0.20
+phash_distance: 5
+batch: 16
+workers: 2
+epochs: {cnn: 12, frozen: 6, finetune: 4}
+lr: {cnn: 0.001, frozen: 0.001, finetune: 0.00005}
+weight_decay: 0.0001
+patience: 3
