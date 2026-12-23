@@ -26,6 +26,10 @@ Of 14 controlled transformations, Gaussian blur produced the largest accuracy dr
 
 ## Run the app
 
+For Streamlit Community Cloud, follow the [private release setup](docs/DEPLOYMENT.md#private-streamlit-deployment). The app can load the pinned `model-v1` release with a repository-scoped read-only token stored in Streamlit Secrets. The model stays outside Git history.
+
+### Local CPU setup
+
 Use Python 3.12 on Linux x86-64. The [private package](docs/DEPLOYMENT.md) already contains the verified detector and results. The source repository excludes those files. To enable scoring from a source checkout, place the trusted `serving.zip` and `serving.sha256` side by side in `private/`. Leave the ZIP intact. With no detector, the app offers previews and face detection.
 
 ```bash

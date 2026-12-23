@@ -337,6 +337,32 @@ def private_run(archive, sha, stamp):
     return folder
 
 
+def release_token():
+    token = os.environ.get("DEEPTRACE_GITHUB_TOKEN")
+    if token is None:
+        try:
+            token = st.secrets.get("DEEPTRACE_GITHUB_TOKEN")
+        except FileNotFoundError:
+            return None
+    return token
+
+
+@st.cache_resource(show_spinner="Verifying the private GitHub release…")
+def github_run(_token, checksum):
+    # Only the pinned checksum is part of the shared cache key.
+    from tempfile import TemporaryDirectory
+
+    from dashboard.release import provision_release
+
+    folder = TemporaryDirectory(prefix="deeptrace-release-")
+    try:
+        provision_release(_token, folder.name)
+    except Exception:
+        folder.cleanup()
+        raise
+    return folder
+
+
 model = None
 CKPT = RUN / "checkpoints/detector.pt"
 if "DEEPTRACE_RUN" not in os.environ and os.environ.get("DEEPTRACE_ARTIFACT_URL"):
@@ -349,6 +375,19 @@ if "DEEPTRACE_RUN" not in os.environ and os.environ.get("DEEPTRACE_ARTIFACT_URL"
     except Exception:
         CKPT = None
         st.warning("The hosted model could not be verified. Scoring is disabled.")
+elif "DEEPTRACE_RUN" not in os.environ and (token := release_token()) is not None:
+    from dashboard.release import SHA256, ReleaseError
+
+    try:
+        host = github_run(token, SHA256)
+        RUN = Path(host.name)
+        CKPT = RUN / "checkpoints/detector.pt"
+    except ReleaseError as error:
+        CKPT = None
+        st.warning(f"Scoring disabled. {error}")
+    except Exception:
+        CKPT = None
+        st.warning("GitHub model setup failed. Check the private release and Streamlit Secrets.")
 elif "DEEPTRACE_RUN" not in os.environ and (ROOT / "private/serving.zip").exists():
     try:
         archive = ROOT / "private/serving.zip"

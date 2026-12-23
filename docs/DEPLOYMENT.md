@@ -1,5 +1,43 @@
 # Serving and deployment
 
+## Private Streamlit deployment
+
+The GitHub release loader is included on `feature/private-release-loader`. Use that branch for an immediate test, or choose `main` once the change is merged. The original `model-v1` Git tag records the training source revision. Deploy the app from a branch with `dashboard/release.py`.
+
+### 1. Attach the verified model to the release
+
+Open [the model-v1 release](https://github.com/Aditya-1912/DeepTrace-AI/releases/tag/model-v1) in the private repository. If only the tag exists, [create a release](https://github.com/Aditya-1912/DeepTrace-AI/releases/new?tag=model-v1&title=DeepTrace%20AI%20model%20v1). Select the existing `model-v1` tag. Attach the verified **serving.zip** and wait for the upload to finish. Choose **Publish release**. A draft is unavailable to the read-only app token.
+
+The app expects exactly 16,636,828 bytes with SHA-256 `e1d1a71f8641a76dcf77b7fa0f1df656f850335b7756f387b34ea34ec639a2ff`. Keep the archive intact. The GitHub source ZIP, full project ZIP and full training archive are different files. The loader pins the checksum in source, so a separate checksum upload is unnecessary. Keep the repository private. Any reader of the repository can access the release assets, including the weights. Review and remove private assets before a change in repository visibility.
+
+### 2. Configure a read-only token
+
+In GitHub, [create a fine-grained personal access token](https://github.com/settings/personal-access-tokens/new). Name it `DeepTrace Streamlit` and choose an expiration. Set the resource owner to `Aditya-1912`. Under **Repository access**, choose **Only select repositories** and select **DeepTrace-AI**. Under **Repository permissions**, set **Contents** to **Read-only**. GitHub adds mandatory metadata access. No write access is required. Copy the token directly to Streamlit Secrets and keep it out of Git, screenshots, issue comments, logs and chat.
+
+### 3. Start Streamlit
+
+1. Open [Streamlit Community Cloud](https://share.streamlit.io/). Use the private repository `Aditya-1912/DeepTrace-AI`, the branch chosen above and entry point `app.py`. Confirm that viewer access is restricted.
+2. Under **Advanced settings**, choose Python **3.12**. Paste the single top-level line below in **Secrets**, replacing the placeholder inside the quotes. Leave `DEEPTRACE_RUN` and `DEEPTRACE_ARTIFACT_URL` unset.
+
+```toml
+DEEPTRACE_GITHUB_TOKEN = "replace-with-the-fine-grained-token"
+```
+
+3. Save the settings and deploy. For an existing deployment use **Settings → Secrets** and reboot. The host downloads the bundle once per cached resource and verifies it before loading the model on CPU. No Drive mount, training session or GPU is needed.
+4. Check **Research model loaded** on Home and run `dff-1edfb4ccdddc1cf6` with 630 test images on **Model Performance**. Check one authorized image and its JSON report.
+
+### Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Model unavailable without a GitHub warning | Confirm the branch contains `dashboard/release.py` and the secret is spelled exactly as shown, outside any TOML section. |
+| Access failure | Confirm token expiration, repository selection and Contents read permission. GitHub can report 404 for an inaccessible private release. |
+| Missing release asset | Check that the release is published under the exact tag and the attachment is named `serving.zip`. A tag alone contains no model. |
+| Verification failed | Check the ZIP size and SHA-256. Restore the verified file without recompressing it. |
+| Token rotated | Replace the secret and reboot the app to clear the cached resource. Revoke unused credentials. |
+
+The app contacts GitHub's fixed release endpoint with the token. For a signed redirect, it accepts only approved GitHub HTTPS hosts, drops the authorization header and checks the downloaded bytes against the pinned digest. It also checks the exact list of 12 archive members before extraction. A failed check disables scoring. Streamlit Secrets is server-side storage. Keep access to the deployed branch restricted to trusted maintainers, who can change code running with those secrets.
+
 ## Cloud workspace
 
 Run the following commands on a hosted Linux x86-64 environment with Python 3.12. The requirements pin CPU PyTorch wheels. Keep Colab on its separate installation path.
@@ -37,18 +75,17 @@ The app checks these options in order.
 
 1. **Extracted directory.** Set `DEEPTRACE_RUN` to a trusted private run directory containing `checkpoints/detector.pt`, `results/provenance.json`, the four evaluation CSVs and corresponding figures. This path skips ZIP verification. The operator must verify the files beforehand.
 2. **Private HTTPS download.** Set the two variables described below. Do not accept a visitor-supplied URL or model.
-3. **Local private package.** Place the two verified files in `private/`.
-4. **Project directory.** The app checks for a trusted extracted run directly in the project. Without a checkpoint it offers previews.
+3. **Private GitHub release.** Set only `DEEPTRACE_GITHUB_TOKEN` in Streamlit Secrets as described above.
+4. **Local private package.** Place the two verified files in `private/`.
+5. **Project directory.** The app checks for a trusted extracted run directly in the project. Without a checkpoint it offers previews.
 
 Restart Streamlit after switching artifact sources.
 
-## Streamlit Community Cloud target
+## Alternative direct HTTPS host
 
-This project has been tested in the workspace only. If approved for hosting, connect the private GitHub repository in [Streamlit Community Cloud](https://share.streamlit.io/), select the reviewed branch, choose app.py, configure Python 3.12, restrict viewers and verify the free tier. Review [Streamlit's deployment documentation](https://docs.streamlit.io/deploy/streamlit-community-cloud) for current private-repository permissions and resource limits.
+A source-only deployment supports previews and displays the unavailable-model notice. A successful research notebook produces a separate `exports/serving.zip` and `serving.sha256`. This smaller package contains the detector, run metadata, aggregate tables and performance figures. It omits training states, source manifests, face illustrations and per-image results. Inspect it and confirm redistribution rights before hosting.
 
-The source-only deployment supports previews and displays the unavailable-model notice. A successful research notebook produces a separate `exports/serving.zip` and `serving.sha256`. This smaller package contains the detector, run metadata, aggregate tables and performance figures. It omits training states, source manifests, face illustrations and per-image results. Inspect it and confirm redistribution rights before hosting.
-
-For an ephemeral deployment, place only the approved serving archive on a trusted private host with a direct HTTPS download. Configure two top-level secrets in Streamlit, `DEEPTRACE_ARTIFACT_URL` for the private URL and `DEEPTRACE_ARTIFACT_SHA256` for the 64-character lowercase digest from the trusted run. Leave `DEEPTRACE_RUN` unset. An explicit DEEPTRACE_RUN directory takes precedence. Store signed URLs only in the secret store and renew them when they expire. No redirect is followed. The app enforces a 64 MiB cap on both downloaded and expanded data, checks the checksum and accepts only the expected file list. A verification failure disables scoring.
+For an ephemeral deployment, place only the approved serving archive on a trusted private host with a direct HTTPS download. Configure two top-level secrets in Streamlit, `DEEPTRACE_ARTIFACT_URL` for the private URL and `DEEPTRACE_ARTIFACT_SHA256` for the 64-character lowercase digest from the trusted run. Leave `DEEPTRACE_RUN` unset. An explicit DEEPTRACE_RUN directory takes precedence. Store signed URLs only in the secret store and renew them when they expire. This alternative direct URL mode rejects redirects. The app enforces a 64 MiB cap on both downloaded and expanded data, checks the checksum and accepts only the expected file list. A verification failure disables scoring.
 
 Never commit Drive exports, input images, secrets or private example crops. Do not share a service until privacy, file retention, resource limits and model rights have been reviewed. The hosted download has only been tested with an in-process response fixture.
 
