@@ -67,3 +67,10 @@
 - Cloned feature/reproducible-setup at 0c517c6 into a separate directory without private/, data/, runs/ or Streamlit secrets. Used a separate Python 3.12.14 environment with the pinned CPU dependencies. pip check, Ruff lint and formatting, the offline model check and 75 tests passed.
 - Executed all 24 code cells in the training notebook and all three CLI training stages on CPU test patterns with the cached ImageNet weights. No new GPU training or evaluation on the full publisher dataset took place.
 - Tested the cloned app in headless Chromium on loopback. The image and MP4 reports matched direct CPU inference. The dashboard passed all four tab checks and three viewport widths. A separate Streamlit AppTest submitted all 40 held-out sample images and matched the Colab classifications and the local detector's displayed scores. The hosted Streamlit deployment was unchanged.
+
+## Repository and archive verification
+
+- Compared GitHub main at `741c4e0` with the project exports. It had the runnable model, notebooks, reports, PDF, both interview guides and aggregate results. The download archives and the per-image sample CSV were missing.
+- Validated the original ZIPs against their historical Git revisions. Confirmed that the legacy private package adds exactly the verified serving ZIP and checksum. Preserved the three earlier versions separately under [downloads/legacy](downloads/legacy/).
+- Replayed the 40 test images on CPU. Each prediction, displayed score and confusion outcome matched the [saved comparison](evaluation/DeepTrace-Test-Results.csv). The comparison uses pair numbers and class labels in place of the original filenames. The raw photos, original media filenames, full training archives and credentials remain outside Git.
+- Built the [runnable project ZIP](downloads/DeepTrace-AI.zip) from revision `38f315c`. Extracted it into an empty directory and verified the saved model and sample prediction without Drive, local serving files or a GitHub model token. The dependency check and all 75 tests passed. Separate study, results, recovery and serving packages are indexed in [downloads](downloads/README.md).

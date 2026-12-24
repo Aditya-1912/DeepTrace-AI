@@ -6,10 +6,14 @@ DeepTrace AI studies facial manipulation in photographs and sampled video frames
 
 ## Project files
 
+**[Download the runnable project ZIP](downloads/DeepTrace-AI.zip)** · [All downloads and checksums](downloads/README.md) · [Results ZIP](downloads/DeepTrace-Results.zip) · [Study pack ZIP](downloads/DeepTrace-Study-Pack.zip)
+
+On a ZIP file page, choose **Download raw file**. To get the latest repository with all archived versions, use **Code → Download ZIP** on `main`.
+
 | What you need | Open these files |
 |---|---|
 | Application and model | [Streamlit app](app.py) · [Trained detector](model/checkpoints/detector.pt) · [Setup guide](docs/DEPLOYMENT.md) |
-| Training and examples | [Complete Colab notebook](notebooks/DeepTrace_AI_Complete.ipynb) · [Image-pair recovery notebook](notebooks/DeepTrace-Get-Images.ipynb) |
+| Training and examples | [Complete Colab notebook](notebooks/DeepTrace_AI_Complete.ipynb) · [Image-pair recovery notebook](notebooks/DeepTrace-Get-Images.ipynb) · [Recovery notebook and scores ZIP](downloads/DeepTrace-Image-Pairs-Recovery.zip) |
 | Research and study | [Full report](docs/REPORT.md) · [Two-page PDF](pdf/DeepTrace-Study.pdf) · [Model card](docs/MODEL_CARD.md) |
 | Interview preparation | [Pitches and 18 questions](docs/INTERVIEW.md) · [45 technical questions](docs/INTERVIEW_PREPARATION.md) · [Résumé bullets](docs/RESUME_DESCRIPTION.md) |
 | Saved experiment | [Validation](model/results/validation.csv) · [630-image test](model/results/test.csv) · [Robustness](model/results/robustness.csv) · [Errors](model/results/errors.csv) · [Figures](model/figures/) · [Run details](model/results/provenance.json) |

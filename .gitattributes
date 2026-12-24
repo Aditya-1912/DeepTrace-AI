@@ -3,3 +3,6 @@ model/** -text
 *.pt binary
 # Preserve the exported CSV, including its original CRLF line endings.
 evaluation/DeepTrace-Test-Results.csv -text whitespace=cr-at-eol
+downloads/**/*.zip binary
+downloads/SHA256SUMS text eol=lf
+downloads/serving.sha256 text eol=lf

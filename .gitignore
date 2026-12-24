@@ -272,3 +272,19 @@ serving.sha256
 !/model/figures/val_finetune.png
 !/model/figures/test.png
 !/model/figures/robustness.png
+
+# Reviewed project downloads only. Other archives and run exports stay local.
+!/downloads/
+/downloads/**
+!/downloads/README.md
+!/downloads/SHA256SUMS
+!/downloads/DeepTrace-AI.zip
+!/downloads/DeepTrace-Results.zip
+!/downloads/DeepTrace-Study-Pack.zip
+!/downloads/DeepTrace-Image-Pairs-Recovery.zip
+!/downloads/serving.zip
+!/downloads/serving.sha256
+!/downloads/legacy/
+!/downloads/legacy/DeepTrace-AI.zip
+!/downloads/legacy/DeepTrace-AI-private.zip
+!/downloads/legacy/DeepTrace-AI-source.zip
