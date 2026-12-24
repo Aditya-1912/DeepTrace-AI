@@ -1,3 +1,5 @@
 # Keep the exported payload byte-identical even with core.autocrlf enabled.
 model/** -text
 *.pt binary
+# Preserve the exported CSV, including its original CRLF line endings.
+evaluation/DeepTrace-Test-Results.csv -text whitespace=cr-at-eol

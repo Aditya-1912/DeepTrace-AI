@@ -4,6 +4,17 @@ DeepTrace AI studies facial manipulation in photographs and sampled video frames
 
 [Dashboard](assets/performance.png) · [Experiments](docs/EXPERIMENTS.md) · [Model card](docs/MODEL_CARD.md) · [Dataset](docs/DATASET.md) · [Audit](docs/FINAL_AUDIT.md) · [Engineering log](PROJECT_PROGRESS.md)
 
+## Project files
+
+| What you need | Open these files |
+|---|---|
+| Application and model | [Streamlit app](app.py) · [Trained detector](model/checkpoints/detector.pt) · [Setup guide](docs/DEPLOYMENT.md) |
+| Training and examples | [Complete Colab notebook](notebooks/DeepTrace_AI_Complete.ipynb) · [Image-pair recovery notebook](notebooks/DeepTrace-Get-Images.ipynb) |
+| Research and study | [Full report](docs/REPORT.md) · [Two-page PDF](pdf/DeepTrace-Study.pdf) · [Model card](docs/MODEL_CARD.md) |
+| Interview preparation | [Pitches and 18 questions](docs/INTERVIEW.md) · [45 technical questions](docs/INTERVIEW_PREPARATION.md) · [Résumé bullets](docs/RESUME_DESCRIPTION.md) |
+| Saved experiment | [Validation](model/results/validation.csv) · [630-image test](model/results/test.csv) · [Robustness](model/results/robustness.csv) · [Errors](model/results/errors.csv) · [Figures](model/figures/) · [Run details](model/results/provenance.json) |
+| Reproduction check | [40-image predictions](evaluation/DeepTrace-Test-Results.csv) · [Verification notes](docs/FINAL_AUDIT.md) |
+
 ## Run from a fresh clone
 
 The private repository includes the [trained detector](model/checkpoints/detector.pt), [evaluation tables](model/results), [figures](model/figures) and their [checksums](model/SHA256SUMS). **No separate ZIP, model token, Drive mount or retraining is needed to run the app.** Keep the repository private because the trained weights are in Git history.
@@ -32,8 +43,6 @@ Open [localhost:8501](http://localhost:8501). Look for **Research model loaded**
 ![Home page with the research model loaded](assets/home.png)
 
 ## Results on DeepFakeFace
-
-[Two-page study (PDF)](pdf/DeepTrace-Study.pdf) · [Research report](docs/REPORT.md) · [Interview pitches and Q&A](docs/INTERVIEW.md)
 
 The fine-tuned EfficientNet-B0 classified **513 of 630 held-out images correctly (81.43%)**. It detected 285 of 315 InsightFace edits and flagged 87 of 315 WIKI originals. The false positive rate of **27.62%** makes independent review important, especially when manipulation is rare.
 
@@ -67,7 +76,7 @@ python -m scripts.evaluate_pairs --zip /path/to/DeepTrace-Image-Pairs.zip
 
 Both paths check the exact bytes of the 40 test images against [the sample index](configs/sample_pairs.csv), ignore training images and write `runs/pairs/predictions.csv` locally. The [pair notebook](notebooks/DeepTrace-Get-Images.ipynb) can recover the 30 original pairs without the old Drive folder. It asks the publisher for partial downloads where available. Both recovery paths require access to the original source if no local copy exists.
 
-On the supplied sample the saved model classified **34 of 40** correctly at the original 32.85% threshold. It detected 19 of 20 edits and flagged 5 of 20 originals. The 40 images are part of the 630-image test split. Use the full 81.43% result when describing benchmark accuracy.
+In the [saved 40-image check](evaluation/DeepTrace-Test-Results.csv), the model classified **34 of 40** correctly at the original 32.85% threshold. It detected 19 of 20 edits and flagged 5 of 20 originals. The 40 images are part of the 630-image test split. Use the full 81.43% result when describing benchmark accuracy.
 
 ## Reproduce training on a free GPU
 
